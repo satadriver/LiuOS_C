@@ -1,0 +1,35 @@
+#pragma once
+#include "def.h"
+
+
+int HeapAllocTest(int cnt,int size, unsigned long long* total);
+
+int getldt(char * szout);
+
+int getidt(char * szout);
+
+int getgdt(char * szout);
+
+int getGeneralRegs(char * szout);
+
+DWORD InterruptPerSec();
+
+int GetTaskRatio(char* szout);
+
+int CpuUsage(char* buf);
+
+int GetHeap(int cpu, int tid, char* szout);
+
+int GetMemory(char* szout,int pid);
+
+int GetPriority(char * szout);
+
+int GetAllProcesses(char* szout);
+
+int GetSimpleProcesses(char* szout);
+
+int GetProcessNum();
+
+int GetMaxProcessNum(int * cpu);
+
+int GetProcess(int cpuid,int pid, char* szout);
