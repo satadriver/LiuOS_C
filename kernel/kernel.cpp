@@ -159,7 +159,7 @@ int __kernelEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, 
 
 	//initNIC();
 	//virtio_net_init();
-	e1000_init();
+	//e1000_init();
 
 	//pcnetInit();
 

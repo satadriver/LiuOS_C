@@ -134,9 +134,7 @@ PROCESS_INFO_LIST* TraversalTaskList(int id) {
 		if (list == hdr) {
 			break;
 		}
-		if (cnt > 0x1000) {	
-			__printf(szout, "%s %d error\r\n", __FUNCTION__, __LINE__);
-		}
+
 	}
 
 	return result;
@@ -166,10 +164,6 @@ PROCESS_INFO_LIST* GetRemoteTaskListTid(int id,int tid,int lock) {
 		list = (PROCESS_INFO_LIST*)list->list.next;
 		if (list == hdr) {
 			break;
-		}
-		if (cnt++ > 0x1000) {
-			char szout[256];
-			__printf(szout, "%s %d error\r\n", __FUNCTION__, __LINE__);
 		}
 	}
 	if (lock)
@@ -203,10 +197,6 @@ PROCESS_INFO_LIST* GetRemoteTaskListPid(int id, int pid,int lock) {
 		if (list == hdr) {
 			break;
 		}
-		if (cnt++ > 0x1000) {
-			char szout[256];
-			__printf(szout, "%s %d error\r\n", __FUNCTION__, __LINE__);
-		}
 	}
 	if (lock)
 		__leaveSpinlock(&g_task_list_lock[id]);
@@ -239,10 +229,6 @@ PROCESS_INFO_LIST* GetTaskListTid(int tid,int lock) {
 		if (list == hdr) {
 			break;
 		}
-		if (cnt++ > 0x1000) {
-			char szout[256];
-			__printf(szout, "%s %d error\r\n", __FUNCTION__, __LINE__);
-		}
 	}
 	if (lock)
 		__leaveSpinlock(&g_task_list_lock[id]);
@@ -274,10 +260,6 @@ PROCESS_INFO_LIST* GetTaskListPid(int pid,int lock) {
 		list = (PROCESS_INFO_LIST*)list->list.next;
 		if (list == hdr) {
 			break;
-		}
-		if (cnt++ > 0x1000) {
-			char szout[256];
-			__printf(szout, "%s %d error\r\n", __FUNCTION__, __LINE__);
 		}
 	}
 	if (lock)
@@ -341,9 +323,7 @@ PROCESS_INFO_LIST* MarkTaskListTid(int tid,int lock) {
 		if (list == hdr) {
 			break;
 		}
-		if (cnt++ > 0x1000) {
-			__printf(szout, "%s %d error\r\n", __FUNCTION__, __LINE__);
-		}
+
 	}
 	LPPROCESS_INFO current = (LPPROCESS_INFO)GetCurrentTaskTssBase();
 	current->status = TASK_OVER;
@@ -357,7 +337,7 @@ PROCESS_INFO_LIST* MarkTaskListTid(int tid,int lock) {
 
 PROCESS_INFO_LIST* MarkTaskListPid(int pid,int lock) {
 	char szout[256];
-	int cnt = 0;
+
 	PROCESS_INFO_LIST* result = 0;
 
 	int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
@@ -385,9 +365,7 @@ PROCESS_INFO_LIST* MarkTaskListPid(int pid,int lock) {
 		if (list == hdr) {
 			break;
 		}
-		if (cnt++ > 0x1000) {
-			__printf(szout, "%s %d error\r\n", __FUNCTION__, __LINE__);
-		}
+
 	}
 	LPPROCESS_INFO current = (LPPROCESS_INFO)GetCurrentTaskTssBase();
 	current->status = TASK_OVER;
