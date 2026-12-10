@@ -14,30 +14,60 @@
 #include "apic.h"
 
 VESAINFORMATION gVesaInfo;
+
 VESAINFOBLOCK gVesaInfoBlock;
+
 unsigned char* gCCFontBase = 0;
+
 DWORD gFontBase = 0;
 unsigned int gGraphBase = 0;
 int gVideoWidth = 0;
 int gVideoHeight = 0;
 int gBytesPerPixel = 0;
 int gBytesPerLine = 0;
-//int gBytesPerFont;
-//int gFontLineSize = 0;
+
 int gWindowHeight = 0;
 unsigned int gWindowSize = 0;
 
 int gBigFolderWidth = 0;
 int gBigFolderHeight = 0;
-int gSmallFolderWidth = 0;
-int gSmallFolderHeight = 0;
-
-//int gShowX = 0;
-//int gShowY = 0;
 
 int g_ScreenMode = 0;
 
-//the RGB sequence of  the video screen pixel is BGR
+
+
+int GetBytesPerPixel() {
+	return gBytesPerPixel;
+}
+char* GetGraphBase() {
+	return (char*)gGraphBase;
+}
+
+char* GetFontBase() {
+	return (char* )gFontBase;
+}
+
+char* GetCCFontBase() {
+	return (char*)gCCFontBase;
+}
+
+int GetWindowHeight() {
+	return gWindowHeight;
+}
+
+int GetBytesPerLine() {
+	return gBytesPerLine;
+}
+
+int GetVideoWidth() {
+	return gVideoWidth;
+}
+
+int GetVideoHeight() {
+	return gVideoHeight;
+}
+
+
 
 int __initVideo(LPVESAINFORMATION vesaInfo, DWORD fontbase) {
 	int result = 0;
@@ -58,9 +88,6 @@ int __initVideo(LPVESAINFORMATION vesaInfo, DWORD fontbase) {
 
 	gWindowHeight = gVideoHeight - TASKBAR_HEIGHT;
 	gWindowSize = gWindowHeight * gBytesPerLine;
-
-	gSmallFolderHeight = gVideoHeight / 20;
-	gSmallFolderWidth = gVideoWidth / 20;
 
 	gBigFolderHeight = gVideoHeight / 10;
 	gBigFolderWidth = gVideoWidth / 10;

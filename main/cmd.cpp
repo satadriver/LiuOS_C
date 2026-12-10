@@ -464,7 +464,7 @@ extern "C" __declspec(dllexport) int __cmd(char* cmd, WINDOWCLASS* window, char*
 			}
 		}
 	}
-	else if (__strcmp(params[0], "cpuinfo") == 0)
+	else if (__strcmp(params[0], "cpu") == 0)
 	{
 		char cpuinfo[256];
 		char cputype[256];
@@ -473,6 +473,22 @@ extern "C" __declspec(dllexport) int __cmd(char* cmd, WINDOWCLASS* window, char*
 
 		__sprintf(szout, "cpu brand:%s,type:%s\n", cpuinfo, cputype);
 		ret = __drawWindowChars(( char*)&szout, CONSOLE_FONT_COLOR, window);
+	}
+	else if (__strcmp(params[0], "cpufreq") == 0) {
+		char buf[256];
+		double freq1 = GetCpuFreq(buf);
+		unsigned long long freq2 = getcpuFreq_instruction();
+
+		unsigned  long freq3;
+		unsigned  long max3;
+		unsigned  long bus3;
+		__cpuFreq(&freq3,&max3,&bus3);
+
+		unsigned long long freq4 = 0;
+		//freq4 = getCpuFreq_notsupport();
+		__sprintf(szout, "freq1:%s,freq2:%x,freq3:%x,freq4:%x\r\n", 
+			buf, (unsigned  long)freq2, (unsigned  long)freq3, (unsigned  long)freq4);
+		ret = __drawWindowChars((char*)szout, CONSOLE_FONT_COLOR, window);
 	}
 	else if (__strcmp(params[0], "pcidev") == 0)
 	{

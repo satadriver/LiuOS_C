@@ -663,6 +663,7 @@ extern "C" void __declspec(naked) IPIIntHandler(LIGHT_ENVIRONMENT * stack) {
 				int cmd = msg[i].cmd;
 
 				msg[i].valid = 0;
+				msg[i].id = -1;
 
 				//__printf(szout,"cpu:%d %s %d cmd:%d\r\n",cpu, __FUNCTION__,__LINE__,cmd);
 
@@ -1247,9 +1248,6 @@ extern "C" void __declspec(dllexport) __kApInitProc() {
 	g_cpu_prev_tick[cpuid] = g_cpu_start_tick[cpuid];
 	g_cpu_tick[cpuid] = 1;
 
-	g_ipi_buf[cpuid] = (char*)__kMalloc(sizeof(IPI_MSG_PARAM) * IPI_MSG_LIMIT);
-	__memset(g_ipi_buf[cpuid], 0, sizeof(IPI_MSG_PARAM) * IPI_MSG_LIMIT);
-
 	int ioapic_id = ReadIoApicReg(0) >> 24;
 
 	int ioapic_ver = ReadIoApicReg(1) & 0xff;
@@ -1265,6 +1263,9 @@ extern "C" void __declspec(dllexport) __kApInitProc() {
 	int mytid = __initTask0((char*)LIUNUX_KERNEL32_DLL, procname,0, GRAPHCHAR_HEIGHT * cpuid * 16 + 256);
 
 	EnablePaging32((char*)PDE_ENTRY_VALUE);
+
+	g_ipi_buf[cpuid] = (char*)__kMalloc(sizeof(IPI_MSG_PARAM) * IPI_MSG_LIMIT);
+	__memset(g_ipi_buf[cpuid], 0, sizeof(IPI_MSG_PARAM) * IPI_MSG_LIMIT);
 
 	short tr_new;
 	DescriptTableReg idtbase_new;

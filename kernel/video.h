@@ -354,6 +354,17 @@ unsigned short* getGBKCCIdx(unsigned short gbk);
 
 
 #ifdef DLL_EXPORT
+
+extern "C"  __declspec(dllexport) int GetBytesPerPixel();
+extern "C"  __declspec(dllexport) char* GetGraphBase();
+extern "C"  __declspec(dllexport) char* GetFontBase();
+extern "C"  __declspec(dllexport) char* GetCCFontBase();
+extern "C"  __declspec(dllexport) int GetWindowHeight();
+extern "C"  __declspec(dllexport) int GetBytesPerLine();
+extern "C"  __declspec(dllexport) int GetVideoWidth();
+extern "C"  __declspec(dllexport) int GetVideoHeight();
+
+
 extern "C"  __declspec(dllexport) int __drawCC(unsigned char* str, int color, DWORD pos, DWORD bgcolor, WINDOWCLASS*);
 
 extern "C"  __declspec(dllexport) int __initVideo(LPVESAINFORMATION vesa,DWORD fontbase);
@@ -415,17 +426,22 @@ extern "C"  __declspec(dllexport) int __drawDot(int x, int y, int colorBuf, DWOR
 
 extern "C"  __declspec(dllexport) int __diamond2(int startx, int starty, int raduis, int cnt, DWORD color);
 
-
-
 extern "C"  __declspec(dllexport) int __diamond(int startx, int starty, int raduis, int cnt, DWORD color);
 
 extern "C"  __declspec(dllexport) int __clearWindowChar(WINDOWCLASS* window);
 
 extern "C"  __declspec(dllexport) int __drawWindowChars( char* font, int color, WINDOWCLASS* window);
 
-
 extern "C"  __declspec(dllexport) void initDesktopWindow(WINDOWCLASS* window, char* name, int tid, int show);
 #else
+extern "C"  __declspec(dllimport) int GetBytesPerPixel();
+extern "C"  __declspec(dllimport) char* GetGraphBase();
+extern "C"  __declspec(dllimport) char* GetFontBase();
+extern "C"  __declspec(dllimport) char* GetCCFontBase();
+extern "C"  __declspec(dllimport) int GetWindowHeight();
+extern "C"  __declspec(dllimport) int GetBytesPerLine();
+extern "C"  __declspec(dllimport) int GetVideoWidth();
+extern "C"  __declspec(dllimport) int GetVideoHeight();
 extern "C"  __declspec(dllimport)int __drawCC(unsigned char* str, int color, DWORD pos, DWORD bgcolor, WINDOWCLASS*);
 extern "C" __declspec(dllimport)  int __initVideo(LPVESAINFORMATION vesa, DWORD fontbase);
 

@@ -153,6 +153,9 @@
     <ClCompile Include="cursor.cpp">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="tetris.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="gdi\jpeg.h">
@@ -252,6 +255,9 @@
       <Filter>头文件\ext</Filter>
     </ClInclude>
     <ClInclude Include="cursor.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="tetris.h">
       <Filter>头文件</Filter>
     </ClInclude>
   </ItemGroup>

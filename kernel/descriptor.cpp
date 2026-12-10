@@ -551,7 +551,7 @@ int IncreaseDelta(int v) {
 	return 0;
 }
 
-int AdjustApicTimer_new() {
+double GetCpuFreq(char *buf) {
 	char szout[256];
 	char cpuinfo[256] = { 0 };
 
@@ -562,13 +562,14 @@ int AdjustApicTimer_new() {
 		char* end = __strstr(hdr, "Hz");
 		if (end) {
 			end--;
-			char buf[32] = { 0 };
+			buf[0] = 0;
+			//__memset(buf, 0, sizeof(buf));
 			__memcpy(buf, hdr, end - hdr);
-			double freq = strlf2lf(buf);
-			int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
+			//double freq = strlf2lf(buf);
+			double freq = 0.0;
 			double v = 0.0;
 			if (*(end ) == 'G') {
-				v = freq * 1000000000;
+				v = freq * 100000000;
 			}
 			else if (*(end ) == 'M') {
 				v = freq * 1000000;
@@ -577,9 +578,7 @@ int AdjustApicTimer_new() {
 				return 0;
 			}
 
-			__printf(szout, "%s cpu:%d apic timer frequency:%x\r\n", __FUNCTION__, id, (DWORD)v);
-			*(DWORD*)(LOCAL_APIC_BASE + 0x380) = (DWORD)v/(1000 / TASK_TIME_SLICE);
-			return (DWORD)v;
+			return v;
 		}
 	}
 	return 0;

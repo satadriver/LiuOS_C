@@ -561,8 +561,8 @@ LPPROCESS_INFO SingleTssSchedule(LIGHT_ENVIRONMENT* env,int sleep) {
 			next = tss;
 		}
 #endif
-		if (next == prev) {
-			if (next->status == TASK_OVER || next->status == TASK_TERMINATE) {
+		if (next == 0 || next == prev) {
+			if ( next && (next->status == TASK_OVER || next->status == TASK_TERMINATE)) {
 				__printf(szout, "%s %d task:%s pid:%d tid:%d status:%d error\r\n", __FUNCTION__, __LINE__,next->funcname,next->pid,next->tid, next->status);
 			}
 			return 0;		//something error
@@ -818,6 +818,9 @@ void InitCurrentTask() {
 	cur->lpheap_lock = &cur->heap_lock;
 	cur->lpHeapBase = (char***) &cur->heapBase;
 	cur->lpHeapCnt = &cur->heapCnt;
+	cur->tss.cr3 = PDE_ENTRY_VALUE;
+
+	initKernelTss(&cur->tss, 0, 0, 0, PDE_ENTRY_VALUE, 0);
 }
 
 int __initTask0(char * filename,char *funcname,int showx,int showy) {

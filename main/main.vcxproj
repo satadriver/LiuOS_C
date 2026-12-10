@@ -242,6 +242,7 @@
     <ClCompile Include="SpiralBall.cpp" />
     <ClCompile Include="SquareVector.cpp" />
     <ClCompile Include="TestWindow.cpp" />
+    <ClCompile Include="tetris.cpp" />
     <ClCompile Include="TrajectoryBall.cpp" />
     <ClCompile Include="EllipseVector.cpp" />
     <ClCompile Include="DiamondVector.cpp" />
@@ -277,6 +278,7 @@
     <ClInclude Include="SpiralBall.h" />
     <ClInclude Include="SquareVector.h" />
     <ClInclude Include="TestWindow.h" />
+    <ClInclude Include="tetris.h" />
     <ClInclude Include="TrajectoryBall.h" />
     <ClInclude Include="EllipseVector.h" />
     <ClInclude Include="DiamondVector.h" />

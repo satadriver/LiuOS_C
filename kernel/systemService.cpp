@@ -187,7 +187,12 @@ DWORD __declspec(dllexport) __kServicesProc(DWORD num, DWORD * params, LIGHT_ENV
 			break;
 		}
 		case SVC_ADJUST_APIC_TIMER: {
-			//r = AdjustApicTimer();
+			char buf[256];
+			unsigned long long v = GetCpuFreq(buf);
+			int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
+			//__printf(szout, "%s cpu:%d apic timer frequency:%x\r\n", __FUNCTION__, id, (DWORD)v);
+			int split = LOCAL_APIC_DIVIDE;
+			*(DWORD*)(LOCAL_APIC_BASE + 0x380) = (DWORD)v/(1000 / TASK_TIME_SLICE)/ LOCAL_APIC_DIVIDE;
 			break;
 		}
 		case SVC_RDMSR: {
@@ -626,7 +631,7 @@ extern "C"  __declspec(dllexport)void Halt()
 	}
 }
 
-unsigned int getcpuFreq() {
+unsigned int getcpuFreq_instruction() {
 	unsigned int f1 = 0;
 	unsigned int f2 = 0;
 	__asm {
@@ -655,14 +660,12 @@ unsigned __int64 __cpuFreq(DWORD* cpu,DWORD* max,DWORD* bus) {
 		mov [cpu],eax
 		mov [max],ebx
 		mov [bus],ecx
-		//why use ret will make error?
-		//ret 
 	}
 }
 
 //CPU_freq = tsc_freq * (aperf_t1 - aperf_t0) / (mperf_t1 - mperf_t0)
 
-unsigned __int64 getCpuFreq() {
+unsigned __int64 getCpuFreq_notsupport() {
 	unsigned int mperf_var_lo;
 
 	unsigned int mperf_var_hi;

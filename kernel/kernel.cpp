@@ -307,7 +307,7 @@ int __stdcall DllMain( HINSTANCE hInstance,  DWORD fdwReason,  LPVOID lpvReserve
 }
 #elif defined _CONSOLE
 int main() {
-	strlf2lf("-2345.678");
+	strlf2lf("1.60");
 	//__kMachineLearning_rnn(0, 0, 0, 0, 0);
 	testalloc();
 	return 0;

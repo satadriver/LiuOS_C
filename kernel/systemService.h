@@ -98,9 +98,9 @@ extern "C"  __declspec(dllexport) int __yield_ipi();
 //https://www.felixcloutier.com/x86/cpuid
 extern "C" __declspec(dllexport) unsigned __int64 __cpuFreq(DWORD* cpu, DWORD* max, DWORD* bus);
 
-extern "C" __declspec(dllexport) unsigned int getcpuFreq();
+extern "C" __declspec(dllexport) unsigned int getcpuFreq_instruction();
 
-extern "C" __declspec(dllexport) unsigned __int64 getCpuFreq();
+extern "C" __declspec(dllexport) unsigned __int64 getCpuFreq_notsupport();
 
 extern "C" __declspec(dllexport) int __kCpuTemperature(int* tjmax);
 
@@ -159,9 +159,9 @@ extern "C"  __declspec(dllimport) int __yield_ipi();
 //https://www.felixcloutier.com/x86/cpuid
 extern "C" __declspec(dllimport) unsigned __int64 __cpuFreq(DWORD * cpu, DWORD * max, DWORD * bus);
 
-extern "C" __declspec(dllimport) unsigned int getcpuFreq();
+extern "C" __declspec(dllimport) unsigned int getcpuFreq_instruction();
 
-extern "C" __declspec(dllimport) unsigned __int64 getCpuFreq();
+extern "C" __declspec(dllimport) unsigned __int64 getCpuFreq_notsupport();
 
 extern "C" __declspec(dllimport) int __kCpuTemperature(int* tjmax);
 extern "C" __declspec(dllimport) int __kAdjustApicTimer();

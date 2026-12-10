@@ -167,7 +167,7 @@ int __kExplorer(unsigned int retaddr, int tid, char * filename, char * funcname,
 		else if (ck == VK_F1)
 		{
 			if (__findProcessFileName("__kConsole") == FALSE)
-			{		
+			{
 				__kCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, (char*)"main.dll", (char*)"__kConsole", 3, 0);
 				/*
 				unsigned long addr = getAddrFromName(MAIN_DLL_SOURCE_BASE, (char*)"__kConsole");
@@ -269,8 +269,10 @@ int __kExplorer(unsigned int retaddr, int tid, char * filename, char * funcname,
 		}
 		else if (ck == VK_F11)
 		{
-
-			//continue;
+			if (__findProcessFileName("tetris_entry") == FALSE)
+			{
+				__ipiCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "tetris_entry", 3, 0);
+			}
 		}
 		else if (ck == VK_F12) {
 			if (__findProcessFileName("SquareVector") == FALSE)

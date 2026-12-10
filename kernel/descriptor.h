@@ -67,12 +67,12 @@ int GetCpuRate();
 
 int IncreaseDelta(int v);
 
-int AdjustApicTimer();
+
 
 void EnableNXE();
 
 #ifdef DLL_EXPORT
-
+extern "C" __declspec(dllexport) double GetCpuFreq(char*);
 extern "C" __declspec(dllexport) unsigned long Get8254TickCount();
 
 extern "C" __declspec(dllexport) unsigned long GetCmosExactTickCount();
@@ -93,6 +93,7 @@ extern "C" __declspec(dllexport)void readmsr(DWORD no, DWORD* lowpart, DWORD* hi
 extern "C" __declspec(dllexport)void writemsr(DWORD no, DWORD lowpart, DWORD highpart);
 
 #else
+extern "C" __declspec(dllimport) double GetCpuFreq(char*);
 extern "C" __declspec(dllimport) unsigned long Get8254TickCount();
 
 extern "C" __declspec(dllimport) unsigned long GetCmosExactTickCount();
