@@ -1,4 +1,8 @@
 #pragma once
+
+#ifndef ATA_H_H_H
+#define ATA_H_H_H
+
 #include "def.h"
 
 //#define LIUNUX_DEBUG_FLAG
@@ -106,7 +110,7 @@ extern "C"  __declspec(dllimport)  int(__cdecl * readSector)(unsigned int secnol
 extern "C"  __declspec(dllimport)  int(__cdecl * writeSector)(unsigned int secnolow, DWORD secnohigh, unsigned int seccnt, char* buf);
 #endif
 
-
+#endif
 
 
 

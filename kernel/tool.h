@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef TOOL_H_H_H
+#define TOOL_H_H_H
+
 #include "process.h"
 
 int WaitOrKey(int s, int wid, int key);
@@ -51,6 +54,7 @@ extern "C"  __declspec(dllimport) PROCESS_INFO* __findProcessFuncName(const char
 
 #endif
 
+#endif
 
 //CF(bit 0) [Carry flag]   
 //若算术操作产生的结果在最高有效位(most-significant bit)发生进位或借位则将其置1，反之清零。

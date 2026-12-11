@@ -1,7 +1,8 @@
 #pragma once
 
 
-#pragma once
+#ifndef CORE_H_H_H
+#define CORE_H_H_H
 
 #include "process.h"
 #include "def.h"
@@ -223,5 +224,6 @@ extern "C" __declspec(dllimport) char* g_idt_base[MAX_CPU_COUNT];
 
 #endif
 
+#endif
 
 

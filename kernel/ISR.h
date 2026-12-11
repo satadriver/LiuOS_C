@@ -1,5 +1,8 @@
 #pragma once
-#pragma once
+
+#ifndef ISR_H_H_H
+#define ISR_H_H_H
+
 #include "def.h"
 #include "task.h"
 
@@ -119,3 +122,5 @@ void VMMCommException(LIGHT_ENVIRONMENT* stack);
 void SecurityException(LIGHT_ENVIRONMENT* stack);
 
 void ApicSpuriousHandler(LIGHT_ENVIRONMENT* stack);
+
+#endif

@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef EXCEPTION_H_H_H
+#define EXCEPTION_H_H_H
+
 #include "def.h"
 #include "task.h"
 
@@ -73,4 +76,6 @@ extern "C" __declspec(dllexport) void __kException(const char* descriptor, int n
 #else
 
 extern "C" __declspec(dllimport) void __kException(const char* descriptor, int num, LIGHT_ENVIRONMENT * tss);
+#endif
+
 #endif

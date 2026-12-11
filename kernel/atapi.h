@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef ATAPI_H_H_H
+#define ATAPI_H_H_H
+
 #include "def.h"
 
 
@@ -23,5 +26,7 @@ extern "C" __declspec(dllimport) int atapiCMD(unsigned short* cmd);
 extern "C" __declspec(dllimport) int writeAtapiSector(char* buf, unsigned int secnum, unsigned int seccnt);
 
 extern "C" __declspec(dllimport) int readAtapiSector(char* buf, unsigned int secno, unsigned int seccnt);
+
+#endif
 
 #endif

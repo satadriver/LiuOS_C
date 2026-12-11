@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef FLOPYY_H_H_H
+#define FLOPYY_H_H_H
 
 #include "task.h"
 
@@ -207,3 +209,4 @@ DCR仅用D0与D1位，用于表示数据传输率。00-500kpbs, 01-300kpbs, 10-250kpbs。
 
 */
 
+#endif

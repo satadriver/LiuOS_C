@@ -8,7 +8,7 @@
 #include "math.h"
 #include "window.h"
 #include "guiHelper.h"
-#include "math.h"
+#include "malloc.h"
 #include "cmosPeriodTimer.h"
 
 #define CLOCK_RADIUS_SIZE				0x100

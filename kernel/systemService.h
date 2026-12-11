@@ -1,4 +1,7 @@
 #pragma once
+#ifndef SYSTEMSERVICE_H_H_H
+#define SYSTEMSERVICE_H_H_H
+
 #include "def.h"
 #include "task.h"
 
@@ -172,4 +175,7 @@ extern "C"  __declspec(dllimport)void __ipiCreateThread(DWORD addr, DWORD module
 extern "C"  __declspec(dllimport)void __kcli();
 extern "C"  __declspec(dllimport)void __ksti();
 extern "C"  __declspec(dllimport)unsigned long long getsecond();
+#endif
+
+
 #endif

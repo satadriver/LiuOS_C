@@ -17,10 +17,10 @@
 #include "mouse.h"
 #include "keyboard.h"
 #include "pci.h"
-
+#include "memory.h"
 #include "kernel.h"
 #include "processDOS.h"
-
+#include "page.h"
 #include "apic.h"
 #include "tool.h"
 

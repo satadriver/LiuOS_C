@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef PE_H_H_H
+#define PE_H_H_H
+
 #include "def.h"
 
 #define IMAGE_NUMBEROF_DIRECTORY_ENTRIES    16
@@ -318,3 +321,4 @@ extern "C" __declspec(dllimport) int memLoadDll(char* filebuf, char* addr);
 
 #endif
 
+#endif

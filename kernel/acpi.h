@@ -1,5 +1,8 @@
 ﻿#pragma once
 
+#ifndef ACPI_H_H_H
+#define ACPI_H_H_H
+
 #include "Utils.h"
 
 #define u8 unsigned char
@@ -188,3 +191,5 @@ int parseRSDT(ACPIHeader* rsdt);
 int parseXSDT(ACPIHeader* rsdt);
 int parseRSDP(XSDP_HEADER* xsdp);
 int initACPI(void);
+
+#endif

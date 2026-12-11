@@ -1,4 +1,8 @@
 #pragma once
+
+#ifndef FILE_H_H_H
+#define FILE_H_H_H
+
 #include "def.h"
 
 #pragma pack(1)
@@ -134,6 +138,6 @@ extern "C" __declspec(dllimport)  int(__cdecl * writeFile)(const char * filename
 //extern "C" __declspec(dllexport)  LPWRITEFILE writeFile;
 
 
-
-
 #define LOG_FILENAME		"liunux.log"
+
+#endif

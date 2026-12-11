@@ -1,4 +1,8 @@
 #pragma once
+
+#ifndef TASK_H_H_H
+#define TASK_H_H_H
+
 #include "descriptor.h"
 #include "process.h"
 
@@ -12,13 +16,7 @@ typedef struct {
 }DLLMODULEINFO,*LPDLLMODULEINFO;
 
 
-typedef struct _PROCESS_INFO_LIST {
-	LIST_ENTRY list;
-	LIST_ENTRY child;
-	PROCESS_INFO proc;
-	alignas(16)
-	char fpenv[512];
-}PROCESS_INFO_LIST;
+
 
 
 typedef struct {
@@ -144,6 +142,7 @@ extern "C"  __declspec(dllimport) void leave_task_array_lock_id(int id);
 extern "C"  __declspec(dllimport) PROCESS_INFO_LIST* GetTaskListId(int id);
 #endif
 
+#endif
 
 
 // data

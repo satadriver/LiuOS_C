@@ -1,4 +1,11 @@
 #pragma once
+
+#ifndef MOUSE_H_H_H
+#define MOUSE_H_H_H
+
+
+
+
 #include "def.h"
 
 #define MOUSE_POS_LIMIT				256
@@ -101,4 +108,6 @@ extern "C"  __declspec(dllimport) void __kRestoreMouse();
 extern "C"  __declspec(dllimport) void __kDrawMouse();
 
 extern "C"  __declspec(dllimport) void insertMouse(MOUSEINFO * info);
+#endif
+
 #endif

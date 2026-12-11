@@ -1,5 +1,6 @@
 #pragma once
-
+#ifndef APIC_H_H_H
+#define APIC_H_H_H
 
 #include "def.h"
 #include "task.h"
@@ -183,4 +184,6 @@ extern "C" __declspec(dllimport)  LPPROCESS_INFO GetTaskTssBase();
 extern "C" __declspec(dllimport)  LPPROCESS_INFO SetTaskTssBase();
 
 extern "C" __declspec(dllimport)  unsigned long long ApicTimerFreq();
+#endif
+
 #endif

@@ -4,10 +4,7 @@
 #define PROCESS_H_H_H
 
 #include "def.h"
-#include "descriptor.h"
-#include "page.h"
-#include "malloc.h"
-#include "video.h"
+#include "ListEntry.h"
 
 
 #define DOS_COM_FILE		0
@@ -134,7 +131,13 @@ typedef struct _PROCESS_INFO
 
 }PROCESS_INFO,*LPPROCESS_INFO;
 
-
+typedef struct _PROCESS_INFO_LIST {
+	LIST_ENTRY list;
+	LIST_ENTRY child;
+	PROCESS_INFO proc;
+	alignas(16)
+	char fpenv[512];
+}PROCESS_INFO_LIST;
 
 typedef struct {
 	DWORD eip;

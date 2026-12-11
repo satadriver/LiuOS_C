@@ -5,12 +5,12 @@
 #include "video.h"
 #include "descriptor.h"
 #include "page.h"
-#include "process.h"
+#include "malloc.h"
 #include "task.h"
 #include "memory.h"
 #include "heap.h"
 #include "apic.h"
-#include "malloc.h"
+
 
 #define MEMORY_ALLOC_BUFLIST_SIZE	0X100000
 
@@ -259,7 +259,7 @@ int SetMemAllocItem(LPMEMALLOCINFO item,DWORD addr,DWORD vaddr,int size,DWORD vi
 }
 
 
-DWORD __kProcessMalloc(DWORD s,DWORD *outSize, int pid,int cpu,DWORD vaddr,int flag) {
+DWORD __kProcessMalloc(DWORD s,DWORD *outSize, LPPROCESS_INFO proc,int flag) {
 
 	DWORD res = 0;
 
@@ -276,17 +276,7 @@ DWORD __kProcessMalloc(DWORD s,DWORD *outSize, int pid,int cpu,DWORD vaddr,int f
 		size = PAGE_SIZE;
 	}
 
-	LPPROCESS_INFO current = (LPPROCESS_INFO)GetCurrentTaskTssBaseId(cpu);
-#ifdef TASK_SWITCH_ARRAY
-	LPPROCESS_INFO tssbase = GetTaskTssBaseId(cpu);
-	LPPROCESS_INFO proc = (LPPROCESS_INFO)tssbase + pid;	
-#else
-	PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST*)GetRemoteTaskListTid(cpu,pid,1);
-	LPPROCESS_INFO proc = & list->proc;
-#endif
-	if (vaddr == 0) {
-		//vaddr = tss->vaddr + *(tss->lpvasize);
-	}
+	DWORD vaddr = proc->vaddr + *(proc->lpvasize);
 
 	if (outSize) {
 		*outSize = size;
@@ -315,7 +305,7 @@ DWORD __kProcessMalloc(DWORD s,DWORD *outSize, int pid,int cpu,DWORD vaddr,int f
 				info = GetEmptyMemAllocItem();
 				if (info)
 				{
-					SetMemAllocItem(info, addr, vaddr, size, current->vid,cpu);
+					SetMemAllocItem(info, addr,vaddr, size, proc->vid,proc->cpuid);
 					res = addr;
 					break;
 				}
@@ -358,39 +348,28 @@ DWORD __kProcessMalloc(DWORD s,DWORD *outSize, int pid,int cpu,DWORD vaddr,int f
 		res = 0;
 	}
 
-	if (res && flag) {
-		int tag = flag & 0x7fffffff;
-		if ((flag & 0x80000000) == 0)
-			enter_task_array_lock_id(cpu);
+	if (res ) {
+		enter_task_array_lock_id(proc->cpuid);
 
-		if (current->pid == pid && current->cpuid == cpu)
-		{
-			*current->lpvasize += size;
-			//*proc->lpvasize += size;
-			//proc->alloc_times++;
-			current->alloc_times++;
-#ifndef DISABLE_PAGE_MAPPING
-			if (vaddr != 0) {
-				DWORD* cr3 = (DWORD*)proc->tss.cr3;
-				DWORD pagecnt = mapPhyToLinear(vaddr, res, size, cr3, tag);
-				res = vaddr;
-			}
-#endif		
+		LPPROCESS_INFO target_proc = 0;
+		LPPROCESS_INFO current = (LPPROCESS_INFO)GetCurrentTaskTssBase();
+		if (current->pid == proc->pid && current->cpuid == proc->cpuid){
+			target_proc = current;	
 		}
-		else
-		{
-			*proc->lpvasize += size;
-			proc->alloc_times++;
+		else{
+			target_proc = proc;
+		}
+		*target_proc->lpvasize += size;
+		target_proc->alloc_times++;
 #ifndef DISABLE_PAGE_MAPPING
-			if (vaddr != 0) {
-				DWORD* cr3 = (DWORD*)proc->tss.cr3;
-				DWORD pagecnt = mapPhyToLinear(vaddr, res, size, cr3, tag);
-				res = vaddr;
-			}
+		if (vaddr != 0) {
+			int tag = flag & 0x7fffffff;
+			DWORD* cr3 = (DWORD*)target_proc->tss.cr3;
+			DWORD pagecnt = mapPhyToLinear(vaddr, res, size, cr3, tag);
+			res = vaddr;
+		}
 #endif
-		}
-		if ( (flag & 0x80000000)==0)
-			leave_task_array_lock_id(cpu);
+		leave_task_array_lock_id(proc->cpuid);
 	}
 
 	__leaveSpinlock(&gMemAllocLock);
@@ -409,13 +388,13 @@ DWORD __kMalloc(DWORD s) {
 	char szout[256];
 	DWORD size = 0;
 	int len = 0;
-	LPPROCESS_INFO process = (LPPROCESS_INFO)GetCurrentTaskTssBase();
-	DWORD ret = __kProcessMalloc(s, &size, process->pid, process->cpuid, 0,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
+	LPPROCESS_INFO proc = (LPPROCESS_INFO)GetCurrentTaskTssBase();
+	DWORD ret = __kProcessMalloc(s, &size, proc,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
 	if (ret == 0) {	
-		len = __printf(szout, "%s %d alloc size:%x request size:%x pid:%d error\n", __FUNCTION__, __LINE__,s,size,process->pid);
+		len = __printf(szout, "%s %d alloc size:%x request size:%x pid:%d error\n", __FUNCTION__, __LINE__,s,size, proc->pid);
 	}
 	else {
-		//len = __printf(szout, "__kMalloc size:%x realSize:%x pid:%d addr:%x\n", s,size, process->pid,ret);
+		//len = __printf(szout, "__kMalloc size:%x realSize:%x pid:%d addr:%x\n", s,size, proc->pid,ret);
 	}
 	return ret;
 }
@@ -425,7 +404,8 @@ DWORD __kmalloc(DWORD s) {
 	char szout[256];
 
 	int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
-	DWORD ret = __kProcessMalloc(s, 0, 0, id, 0, 0);
+	LPPROCESS_INFO proc = (LPPROCESS_INFO)GetCurrentTaskTssBase();
+	DWORD ret = __kProcessMalloc(s, 0, proc, 0);
 	if (ret == 0) {
 		__printf(szout, "%s %d alloc size:%x rror\n", __FUNCTION__, __LINE__, s);
 	}
@@ -514,7 +494,7 @@ DWORD __malloc(DWORD s) {
 	int len = 0;
 
 	DWORD vaddr = cur->vaddr + *cur->lpvasize;
-	res = __kProcessMalloc(s,&size, cur->pid, cur->cpuid,vaddr, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
+	res = __kProcessMalloc(s,&size,cur, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
 	if (res)
 	{
 		return res;

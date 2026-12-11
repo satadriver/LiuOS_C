@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef SERIALUART_H_H_H
+#define SERIALUART_H_H_H
+
 #include "task.h"
 
 #define COM1PORT	0x3f8   
@@ -43,5 +46,7 @@ extern "C"  __declspec(dllimport) void __kCom2Proc(LIGHT_ENVIRONMENT * stack);
 extern "C"  __declspec(dllimport) int getCom1Data(unsigned char * data);
 
 extern "C"  __declspec(dllimport) int getCom2Data(unsigned char * data);
+
+#endif
 
 #endif

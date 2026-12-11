@@ -1,5 +1,9 @@
 #pragma once
 
+
+#ifndef CMOSALARM_H_H_H
+#define CMOSALARM_H_H_H
+
 #include "def.h"
 
 #pragma pack(1)
@@ -34,3 +38,4 @@ extern "C" __declspec(dllexport) void __doAlarmTask(DWORD  param);
 
 
 
+#endif

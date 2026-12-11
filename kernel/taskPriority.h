@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef TASK_PRIORITY_H_H_H
+#define TASK_PRIORITY_H_H_H
+
 #include "process.h"
 #include "algorithm.h"
 
@@ -68,3 +71,5 @@ int PrefetchTaskCache();
 void PreMultipleHitRate(int count, int limit, AlgorithmModel* level_buf,  int target_id);
 
 void priorityTaskTest(int count, int cpu, int target_id, int target_idx, LPPROCESS_INFO* tss, AlgorithmModel* level_buf);
+
+#endif

@@ -10,7 +10,8 @@
 #include "graph.h"
 #include "Pe.h"
 #include "gdi/jpeg.h"
-
+#include "malloc.h"
+#include "page.h"
 #include "window.h"
 #include "guiHelper.h"
 #include "fileWindow.h"

@@ -10,7 +10,7 @@
 #include "apic.h"
 #include "systemService.h"
 #include "math.h"
-
+#include "malloc.h"
 
 int __isprint(int c) {
 	if (c >= 0x20 && c <= 0x7e) {

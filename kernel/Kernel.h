@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef KERNEL_H_H_H
+#define KERNEL_H_H_H
+
 #include "descriptor.h"
 #include "def.h"
 #include "video.h"
@@ -44,6 +47,6 @@ extern "C" __declspec(dllimport) int __kernelEntry(LPVESAINFORMATION vesa, DWORD
 
 
 
-
+#endif
 
 

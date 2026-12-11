@@ -1,5 +1,11 @@
 #pragma once
+
+#ifndef DESCRIPTOR_H_H_H
+#define DESCRIPTOR_H_H_H
+
 #include "def.h"
+
+
 
 
 // MSR¼Ä´æÆ÷µØÖ·¶¨Òå
@@ -118,3 +124,4 @@ extern "C" __declspec(dllimport)void writemsr(DWORD no, DWORD lowpart, DWORD hig
 
 
 
+#endif

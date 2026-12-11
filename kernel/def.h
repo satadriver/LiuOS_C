@@ -158,7 +158,7 @@
 
 #define RM_EMS_BASE		 			0X100000
 
-#define PDE_ENTRY_VALUE 			0X510000		//地址必须4k对齐
+#define PDE_ENTRY_VALUE 			RM_EMS_BASE		//地址必须4k对齐
 
 #define ISA_DMA_BUFFER				0X800000
 

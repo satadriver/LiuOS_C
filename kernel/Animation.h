@@ -1,4 +1,8 @@
 #pragma once
+
+#ifndef ANIMATION_H_H_H
+#define ANIMATION_H_H_H
+
 #include "video.h"
 
 void pauseBreak();
@@ -56,3 +60,4 @@ extern "C" __declspec(dllimport) void initTrajectory();
 #endif
 
 
+#endif

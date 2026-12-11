@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef MEMORY_H_H_H
+#define MEMORY_H_H_H
+
 #include "def.h"
 
 
@@ -36,4 +39,6 @@ extern "C" __declspec(dllimport) DWORD linear2phyByPid(DWORD linearAddr, int pid
 extern "C" __declspec(dllimport) DWORD getTbPgOff(DWORD phyaddr, DWORD * tboff, DWORD * pgoff);
 
 extern "C" __declspec(dllimport)DWORD linear2phy(DWORD linearAddr);
+#endif
+
 #endif

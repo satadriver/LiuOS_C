@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef PROCESS_DOS_H_H_H
+#define PROCESS_DOS_H_H_H
+
 #include "def.h"
 #include "process.h"
 #include "task.h"
@@ -33,3 +36,5 @@ int getVm86ProcAddr(char * fn,int type, DWORD filedata, int size, int pid);
 int relocDos(DWORD loadseg);
 
 DWORD __allocVm86Addr(char * fn,int type, DWORD filedata, int filesize, int pid);
+
+#endif

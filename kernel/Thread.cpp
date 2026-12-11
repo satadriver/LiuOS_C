@@ -12,7 +12,7 @@
 #include "taskpriority.h"
 #include "malloc.h"
 #include "coprocessor.h"
-
+#include "page.h"
 
 
 //any thread can call this function to terminate self
@@ -177,7 +177,7 @@ DWORD __kCreateRemoteThread(int cpu,DWORD addr, DWORD module, DWORD runparam,cha
 	tss->dr7 = 0x400;
 
 	if (tss->level) {
-		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, process->pid, tss->cpuid, 0, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0,tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 		tss->tss.esp0 = esp0 + TASK_STACK0_SIZE - STACK_TOP_DUMMY;
 	}
 	tss->tss.ss0 = KERNEL_MODE_STACK;
@@ -194,8 +194,7 @@ DWORD __kCreateRemoteThread(int cpu,DWORD addr, DWORD module, DWORD runparam,cha
 		tss->tss.cs = KERNEL_MODE_CODE;
 		tss->tss.ss = KERNEL_MODE_STACK;
 
-		espbase = __kProcessMalloc(KTASK_STACK_SIZE, 0, process->pid,tss->cpuid,vaddr, 
-			PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		espbase = __kProcessMalloc(KTASK_STACK_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 		if (espbase == FALSE)
 		{
 			tss->status = TASK_OVER;
@@ -231,8 +230,7 @@ DWORD __kCreateRemoteThread(int cpu,DWORD addr, DWORD module, DWORD runparam,cha
 		tss->tss.cs = USER_MODE_CODE | tss->level;
 		tss->tss.ss = USER_MODE_STACK | tss->level;
 
-		espbase = __kProcessMalloc(UTASK_STACK_SIZE, 0,process->pid,tss->cpuid,vaddr, 
-			PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		espbase = __kProcessMalloc(UTASK_STACK_SIZE, 0,tss,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 		if (espbase == FALSE)
 		{
 			tss->status = TASK_OVER;

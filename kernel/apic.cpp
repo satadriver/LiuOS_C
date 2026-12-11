@@ -20,8 +20,9 @@
 #include "apicTimer.h"
 #include "taskPriority.h"
 #include "tool.h"
-#include "core.h"
-
+#include "malloc.h"
+#include "page.h"
+#include "video.h"
 
 int g_cpu_total = 0;
 int g_cpu_id[256];

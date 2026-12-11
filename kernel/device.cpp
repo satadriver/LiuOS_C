@@ -5,7 +5,7 @@
 #include "Utils.h"
 #include "keyboard.h"
 #include "serialUART.h"
-
+#include "malloc.h"
 #include "mouse.h"
 #include "systemservice.h"
 

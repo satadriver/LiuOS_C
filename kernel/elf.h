@@ -1,4 +1,8 @@
 #pragma once
+
+#ifndef ELF_H_H_H
+#define ELF_H_H_H
+
 #include "def.h"
 
 #define Elf32_Addr    unsigned int
@@ -227,3 +231,5 @@ DWORD getInit(DWORD file, DWORD base);
 DWORD getFini(DWORD file, DWORD base);
 
 void showAllSegs(DWORD file);
+
+#endif

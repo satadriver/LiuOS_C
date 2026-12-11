@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef RING_QUEUE_H__H_H
+#define RING_QUEUE_H__H_H
+
 #include "def.h"
 
 
@@ -34,3 +37,6 @@ namespace MyRingQueue{
 	int insert(RingQueue* q, char* v,int size);
 	int remove(RingQueue* q, char* v,int size);
 }
+
+
+#endif

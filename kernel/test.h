@@ -1,10 +1,10 @@
 #pragma once
 
 
-#include "apic.h"
-#include "task.h"
+#include "def.h"
 
-#include "libc.h"
+
+#include "process.h"
 
 
 

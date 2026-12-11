@@ -83,17 +83,11 @@ int __initVideo(LPVESAINFORMATION vesaInfo, DWORD fontbase) {
 	gVideoWidth = vesaInfo->XRes;
 	gGraphBase = (DWORD)vesaInfo->PhyBasePtr + vesaInfo->OffScreenMemOffset;
 
-	//gBytesPerFont = gBytesPerPixel * GRAPHCHAR_WIDTH;
-	//gFontLineSize = gBytesPerLine * GRAPHCHAR_HEIGHT;
-
 	gWindowHeight = gVideoHeight - TASKBAR_HEIGHT;
 	gWindowSize = gWindowHeight * gBytesPerLine;
 
 	gBigFolderHeight = gVideoHeight / 10;
 	gBigFolderWidth = gVideoWidth / 10;
-
-	//gShowY = 0;
-	//gShowX = 0;
 
 	POINT p;
 	p.x = 0;

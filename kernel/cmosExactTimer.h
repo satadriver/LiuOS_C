@@ -1,4 +1,7 @@
 #pragma once
+#ifndef _CMOS_EXACT_TIMER_H_H_H
+#define _CMOS_EXACT_TIMER_H_H_H
+
 #include "def.h"
 
 #define REALTIMER_CALLBACK_MAX	16
@@ -41,3 +44,5 @@ extern "C" __declspec(dllimport) void __kRemoveExactTimer(int no);
 
 
 void initExactTimer();
+
+#endif

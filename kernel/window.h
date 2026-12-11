@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef WINDOW_H_H_H
+#define WINDOW_H_H_H
+
 #include "def.h"
 #include "ListEntry.h"
 #include "video.h"
@@ -112,3 +115,4 @@ extern "C" __declspec(dllimport) int destroyWindows();
 extern "C" __declspec(dllimport) LPWINDOWCLASS getWindowFromName(char * winname);
 #endif
 
+#endif

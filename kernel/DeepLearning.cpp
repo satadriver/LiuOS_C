@@ -2,6 +2,7 @@
 #include "DeepLearning.h"
 #include "kann-master/kann.h"
 #include "apic.h"
+#include "video.h"
 
 #ifdef _DEBUG
 #include "process.h"

@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef ALGORITHM_H_H_H
+#define ALGORITHM_H_H_H
 
 #pragma pack(1)
 
@@ -25,3 +27,5 @@ void BubbleSortd(AlgorithmModel* arr, int count);
 void QuickSort(AlgorithmModel* s, int low, int high);
 void QuickSortd(AlgorithmModel* s, int low, int high);
 double GetValueFromArray(AlgorithmModel* array, int size, int key);
+
+#endif

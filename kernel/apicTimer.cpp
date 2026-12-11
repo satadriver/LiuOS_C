@@ -8,7 +8,7 @@
 #include "task.h"
 #include "algorithm.h"
 #include "systemService.h"
-
+#include "malloc.h"
 
 int g_apictimer_lock[256];
 

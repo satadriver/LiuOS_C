@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef COPROCESSOR_H_H_H
+#define COPROCESSOR_H_H_H
+
 #include "def.h"
 #include "process.h"
 
@@ -25,4 +28,6 @@ extern "C" __declspec(dllexport) char g_fpu_init_buf[512];
 extern "C" __declspec(dllimport) char* g_fpu_status[MAX_CPU_COUNT];
 extern "C" __declspec(dllimport) int isSSE();
 extern "C" __declspec(dllimport) void __kCoprocessor();
+#endif
+
 #endif

@@ -5,10 +5,8 @@
 
 #include "def.h"
 #include "ListEntry.h"
-//#include "process.h"
+#include "process.h"
 
-
-//重复包含问题，该如何解决？
 
 
 #pragma pack(1)
@@ -71,7 +69,7 @@ int initMemory();
 
 DWORD pageAlignSize(DWORD size,int max);
 
-DWORD __kProcessMalloc(DWORD s, DWORD *retsize, int pid,int cpuid, DWORD vaddr,int tag);
+DWORD __kProcessMalloc(DWORD s, DWORD *retsize, LPPROCESS_INFO proc,int tag);
 
 //void freeProcessMemory(LPPROCESS_INFO proc);
 

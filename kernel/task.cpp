@@ -851,6 +851,8 @@ int __initTask0(char * filename,char *funcname,int showx,int showy) {
 	char* fenv = list->fpenv;
 	InitTaskCoprocessor(cur, fenv);
 #endif
+
+	InitCurrentTask();
 	
 	int tid = freeTss.number;
 
@@ -914,11 +916,11 @@ int __initTask0(char * filename,char *funcname,int showx,int showy) {
 	proc->tick_total = 0;
 
 	DWORD size = HEAP_SIZE;
-	char* buf = (char*)__kProcessMalloc(HEAP_SIZE, &size, 0, id, 0, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
+	char* buf = (char*)__kProcessMalloc(HEAP_SIZE, &size,proc, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
 
 	proc->heapBase[0] = (char*)buf;
 	proc->heapsize = HEAP_SIZE;
-	proc->fast_heap = (char*)__kProcessMalloc(HEAP_SIZE, &size, 0, id, 0, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
+	proc->fast_heap = (char*)__kProcessMalloc(HEAP_SIZE, &size,proc,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
 	
 	__memset((char*)proc->heapBase[0], 0, HEAP_SIZE);
 	__memset(proc->fast_heap, 0, HEAP_SIZE);

@@ -1,7 +1,8 @@
 #pragma once
 
-#include "process.h"
-#include "task.h"
+#ifndef THREAD_H_H_H
+#define THREAD_H_H_H
+
 #include "def.h"
 
 #ifdef DLL_EXPORT
@@ -14,5 +15,5 @@ extern "C" __declspec(dllimport) DWORD __kCreateThread(DWORD addr, DWORD module,
 extern "C" __declspec(dllimport) DWORD __kCreateRemoteThread(int cpu, DWORD addr, DWORD module, DWORD runparam, char* funcname);
 #endif
 
-
+#endif
 

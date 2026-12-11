@@ -8,6 +8,8 @@
 #include "apic.h"
 #include "systemService.h"
 #include "tool.h"
+#include "malloc.h"
+#include "page.h"
 
 //配置SCSI控制卡支持INT31H
 //要想从扩充内存中获得16K页，可以使用Int 67h来调用EMM，并告诉它将该页放进页框架之中
@@ -152,6 +154,13 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 
 	char szout[256];
 
+	tss->tss.cr3 = PDE_ENTRY_VALUE;
+	tss->pid = pid;
+	tss->tid = pid;
+	tss->lpvasize = &tss->va_size;
+	tss->va_size = 0;
+	tss->vaddr = 0;
+
 	if ((level & 3) == 0)
 	{
 		return FALSE;
@@ -188,7 +197,7 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 	tss->tss.trap = 0;
 #endif
 
-	unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss->pid, tss->cpuid, 0, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+	unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 	tss->tss.esp0 = esp0 + TASK_STACK0_SIZE - STACK_TOP_DUMMY;
 
 	tss->tss.ss0 = KERNEL_MODE_STACK;
@@ -298,11 +307,6 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 
 #endif
 
-	tss->tss.cr3 = PDE_ENTRY_VALUE;
-
-	tss->pid = pid;
-	tss->tid = pid;
-
 	LPPROCESS_INFO thistss = (LPPROCESS_INFO)GetCurrentTaskTssBase();
 	tss->ppid = thistss->pid;
 
@@ -321,11 +325,7 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 	tss->prev_tick = __krdtsc();
 	tss->tick_start = __krdtsc();
 	tss->tick_total = 0;
-//	tss->tick_switch_cost = 0;
 
-	tss->lpvasize = &tss->va_size;
-	tss->va_size = 0;
-	tss->vaddr = 0;
 	tss->moduleBase = addr;
 
 	tss->level = level & 3;

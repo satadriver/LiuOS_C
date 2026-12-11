@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef LISTENTRY_H_H_H
+#define LISTENTRY_H_H_H
+
 #include "def.h"
 
 #pragma pack(1)
@@ -36,4 +39,6 @@ extern "C"  __declspec(dllimport) int InsertListTail(LIST_ENTRY * head, LIST_ENT
 extern "C"  __declspec(dllimport) LIST_ENTRY * SearchList(LIST_ENTRY * head, LPLIST_ENTRY list);
 
 extern "C"  __declspec(dllimport) int RemoveList(LPLIST_ENTRY h,LPLIST_ENTRY list);
+#endif
+
 #endif

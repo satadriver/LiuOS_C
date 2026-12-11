@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef PCI_H_H_H
+#define PCI_H_H_H
 
 // DW | Byte3 | Byte2 | Byte1 | Byte0 | Addr
 // -- - +-------------------------------------------------------- - +---- -
@@ -107,6 +109,8 @@ extern "C"  __declspec(dllexport) void showAllPciDevs();
 #else
 extern "C"  __declspec(dllimport) int showPciDevs();
 extern "C"  __declspec(dllimport) void showAllPciDevs();
+#endif
+
 #endif
 
 

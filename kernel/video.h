@@ -1,11 +1,13 @@
 #pragma once
 
+#ifndef VIDEO_H_H_H
+#define VIDEO_H_H_H
+
 #include "def.h"
 //#include "window.h"
 
 
-#ifndef _VIDEO_H_H_H
-#define _VIDEO_H_H_H
+
 
 #pragma pack (1)
 typedef struct {
@@ -509,5 +511,8 @@ extern "C"  __declspec(dllimport) int __drawWindowChars( char* font, int color, 
 
 extern "C"  __declspec(dllimport) void initDesktopWindow(WINDOWCLASS* window, char* name, int tid, int show);
 #endif
+
+
+
 
 #endif

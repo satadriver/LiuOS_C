@@ -1,4 +1,7 @@
 #pragma once
+#ifndef CMOS_PERIOD_TIMER_H_H_H
+#define CMOS_PERIOD_TIMER_H_H_H
+
 #include "def.h"
 
 
@@ -65,3 +68,4 @@ void __kRemovePeriodTimer(int no);
 void initPeriodTimer();
 
 
+#endif

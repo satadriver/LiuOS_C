@@ -1,8 +1,11 @@
 #pragma once
 
+#ifndef GDI_H_H_H
+#define GDI_H_H_H
+
 #include "def.h"
 #include "video.h"
-#include "Utils.h"
+
 
 #define RT_CURSOR           MAKEINTRESOURCE(1)
 #define RT_BITMAP           MAKEINTRESOURCE(2)
@@ -117,3 +120,4 @@ extern "C" int playWavFile(char *filename);
 
 
 
+#endif

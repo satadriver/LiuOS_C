@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef DEVICE_H_H_H
+#define DEVICE_H_H_H
+
 #include "mouse.h"
 
 #define OSCILLATE_FREQUENCY			1193182		//1193181.6
@@ -81,4 +84,6 @@ uint16_t pic_get_isr(void);
 extern "C"  __declspec(dllexport) void __delay();
 #else
 extern "C"  __declspec(dllimport) void __delay();
+#endif
+
 #endif

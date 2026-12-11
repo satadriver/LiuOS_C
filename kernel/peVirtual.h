@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef PEVIRTUAL_H_H_H
+#define PEVIRTUAL_H_H_H
+
 #include "def.h"
 #include "Pe.h"
 
@@ -14,6 +17,6 @@ DWORD getAddrFromNameV(DWORD module, const char * funname,DWORD v);
 DWORD getAddrFromOrdV(DWORD module, DWORD ord,DWORD v);
 
 
-
+#endif
 
 

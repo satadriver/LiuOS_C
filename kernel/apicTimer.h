@@ -1,5 +1,9 @@
 #pragma once
 
+
+#ifndef APICTIMER_H_H_H
+#define APICTIMER_H_H_H
+
 #include "def.h"
 
 #define DOS_SYSTIMER_ADDR		0X46C
@@ -35,3 +39,4 @@ extern "C" __declspec(dllimport) void initApicTimer();
 #endif
 
 
+#endif

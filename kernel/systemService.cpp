@@ -10,7 +10,7 @@
 #include "apic.h"
 #include "apicTimer.h"
 #include "cmosPeriodTimer.h"
-
+#include "video.h"
 
 
 unsigned long long g_tick_prev = 0;

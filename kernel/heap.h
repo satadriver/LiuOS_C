@@ -1,5 +1,6 @@
 #pragma once
-
+#ifndef HEAP_H_H_H
+#define HEAP_H_H_H
 
 #include "def.h"
 
@@ -16,3 +17,5 @@ char* fast_heap_alloc(int allocSize);
 DWORD __heapAlloc(char* heapBase, int heapTop, int size);
 
 DWORD __heapFree(char* heapBase, int heapLimit, DWORD addr);
+
+#endif

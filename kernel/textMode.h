@@ -1,5 +1,8 @@
 #pragma once
 
+#ifndef TEXTMODE_H_H_H
+#define TEXTMODE_H_H_H
+
 #include "def.h"
 #include "video.h"
 
@@ -30,3 +33,5 @@ int setScreenPos(int pos);
 
 extern "C" __declspec(dllexport) int __kTextModeEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, int v86ProcessLen,
 	DWORD v86IntBase, DWORD kerneldata, DWORD kernel16, DWORD kernel32);
+
+#endif

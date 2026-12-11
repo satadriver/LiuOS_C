@@ -21,6 +21,8 @@
 #include "cmosPeriodTimer.h"
 #include "apicTimer.h"
 #include "coprocessor.h"
+#include "descriptor.h"
+
 
 extern void freeProcessPages(LPPROCESS_INFO proc);
 extern void freeProcessMemory(LPPROCESS_INFO proc);
@@ -147,6 +149,9 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 #else
 	tss->vid = tid;
 #endif
+
+	tss->lock = 0;
+	tss->lplock = &tss->lock;
 	
 	tss->tss.cr3 = __kPageAlloc(PAGE_SIZE);
 	__memset((char*)tss->tss.cr3, 0, PAGE_SIZE);
@@ -190,7 +195,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	DWORD vaddr = tss->vaddr + *tss->lpvasize;
 	DWORD imagesize = getSizeOfImage((char*)filedata);
 
-	DWORD pemap = (DWORD)__kProcessMalloc(imagesize,0, tss->pid,tss->cpuid, vaddr, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+	DWORD pemap = (DWORD)__kProcessMalloc(imagesize,0,tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 	if (pemap <= 0) {
 		tss->status = TASK_OVER;
 		__printf(szout, "%s %d ERROR\r\n",__FUNCTION__, __LINE__);
@@ -249,7 +254,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	tss->tss.edi = 0;
 
 	if (tss->level) {
-		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss->pid, tss->cpuid, 0, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 		tss->tss.esp0 = esp0 + TASK_STACK0_SIZE - STACK_TOP_DUMMY;
 	}
 	tss->tss.ss0 = KERNEL_MODE_STACK;
@@ -268,7 +273,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 		tss->tss.cs = KERNEL_MODE_CODE;
 		tss->tss.ss = KERNEL_MODE_STACK;
 
-		espbase = __kProcessMalloc(KTASK_STACK_SIZE, 0, tss->pid,tss->cpuid, vaddr, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		espbase = __kProcessMalloc(KTASK_STACK_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 		if (espbase == FALSE)
 		{
 			__printf(szout, "%s %d ERROR\n", __FUNCTION__, __LINE__);
@@ -306,7 +311,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 		tss->tss.cs = USER_MODE_CODE | syslevel ;
 		tss->tss.ss = USER_MODE_STACK | syslevel ;
 
-		espbase = __kProcessMalloc(UTASK_STACK_SIZE,0, tss->pid,tss->cpuid, vaddr,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		espbase = __kProcessMalloc(UTASK_STACK_SIZE,0, tss,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 		if (espbase == FALSE)
 		{
 			__printf(szout, "%s %d ERROR\n", __FUNCTION__, __LINE__);
@@ -350,7 +355,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	heapsize = HEAP_SIZE;
 
 	tss->lpHeapBase = (char***)&tss->heapBase;
-	DWORD heapbase = __kProcessMalloc(heapsize, 0, tss->pid,tss->cpuid, vaddr, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+	DWORD heapbase = __kProcessMalloc(heapsize, 0, tss,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 	__memset((char*)heapbase, 0, HEAP_SIZE);
 
 #ifndef DISABLE_PAGE_MAPPING
@@ -363,12 +368,10 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	tss->lpHeapCnt = &tss->heapCnt;
 	tss->heap_lock = 0;
 	tss->lpheap_lock = &tss->heap_lock;
-	tss->lock = 0;
-	tss->lplock = &tss->lock;
 
 	vaddr = tss->vaddr + *tss->lpvasize;
 	heapsize = HEAP_SIZE;
-	tss->fast_heap = (char*)__kProcessMalloc(heapsize, 0, tss->pid, tss->cpuid, vaddr,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+	tss->fast_heap = (char*)__kProcessMalloc(heapsize, 0, tss,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 	__memset(tss->fast_heap, 0, HEAP_SIZE);
 	
 	DWORD funTerminate = (DWORD)getAddrFromName(KERNEL_DLL_BASE, "__terminateProcess");
@@ -418,8 +421,6 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	tss->sleep = 0;
 	tss->sleep_total = 0;
 
-	tss->pid = tid;
-	tss->tid = tid;
 	__strcpy(tss->filename, filename);
 	__strcpy(tss->funcname, funcname);
 
@@ -469,7 +470,6 @@ int __kCreateRemoteProcess(int id,DWORD filedata, int filesize,char * filename,c
 	int ret = 0;
 	char szout[256];
 
-
  	//DWORD filedata = linear2phy(lpfiledata);
  	//char * filename = (char *)linear2phy((DWORD)fn);
  	//char * funcname = (char *)linear2phy((DWORD)funname);
@@ -487,9 +487,20 @@ int __kCreateRemoteProcess(int id,DWORD filedata, int filesize,char * filename,c
 #else
 	int pid = GenPid();
 	result.number = pid;
-	PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST * )__kProcessMalloc(sizeof(PROCESS_INFO_LIST), 0, pid, id, 0,
+
+	PROCESS_INFO tmp_proc;
+	tmp_proc.cpuid = id;
+	tmp_proc.pid = pid;
+	tmp_proc.tid = pid;
+	tmp_proc.vid = pid;
+	tmp_proc.lpvasize = &tmp_proc.va_size;
+	tmp_proc.va_size = 0;
+	tmp_proc.vaddr = 0;
+	tmp_proc.lock = 0;
+	tmp_proc.lplock = &tmp_proc.lock;
+
+	PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST * )__kProcessMalloc(sizeof(PROCESS_INFO_LIST), 0,&tmp_proc,
 		PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
-	//PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST*)__kMalloc(sizeof(PROCESS_INFO_LIST));
 	PROCESS_INFO * lptss = &list->proc;
 	lptss->cpuid = id;
 	lptss->status = TASK_SUSPEND;
