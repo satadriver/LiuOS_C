@@ -349,8 +349,7 @@ DWORD __kProcessMalloc(DWORD s,DWORD *outSize, LPPROCESS_INFO proc,int flag) {
 	}
 
 	if (res ) {
-		enter_task_array_lock_id(proc->cpuid);
-
+		
 		LPPROCESS_INFO target_proc = 0;
 		LPPROCESS_INFO current = (LPPROCESS_INFO)GetCurrentTaskTssBase();
 		if (current->pid == proc->pid && current->cpuid == proc->cpuid){
@@ -359,17 +358,19 @@ DWORD __kProcessMalloc(DWORD s,DWORD *outSize, LPPROCESS_INFO proc,int flag) {
 		else{
 			target_proc = proc;
 		}
+		__enterSpinlock(target_proc->lplock);
+
 		*target_proc->lpvasize += size;
 		target_proc->alloc_times++;
 #ifndef DISABLE_PAGE_MAPPING
-		if (vaddr != 0) {
+		if (vaddr && (flag &0x80000000) ) {
 			int tag = flag & 0x7fffffff;
 			DWORD* cr3 = (DWORD*)target_proc->tss.cr3;
 			DWORD pagecnt = mapPhyToLinear(vaddr, res, size, cr3, tag);
 			res = vaddr;
 		}
 #endif
-		leave_task_array_lock_id(proc->cpuid);
+		__leaveSpinlock(target_proc->lplock);
 	}
 
 	__leaveSpinlock(&gMemAllocLock);
@@ -397,6 +398,27 @@ DWORD __kMalloc(DWORD s) {
 		//len = __printf(szout, "__kMalloc size:%x realSize:%x pid:%d addr:%x\n", s,size, proc->pid,ret);
 	}
 	return ret;
+}
+
+char* __kMallocProcess(int s,int pid,int cpu) {
+	PROCESS_INFO tmp_proc;
+	tmp_proc.cpuid = cpu;
+	tmp_proc.pid = pid;
+	tmp_proc.tid = pid;
+#ifdef TASK_SWITCH_ARRAY
+	tmp_proc.vid = ( cpu<<16 ) | pid;
+#else
+	tmp_proc.vid = pid;
+#endif
+	
+	tmp_proc.lpvasize = &tmp_proc.va_size;
+	tmp_proc.va_size = 0;
+	tmp_proc.vaddr = 0;
+	tmp_proc.lock = 0;
+	tmp_proc.lplock = &tmp_proc.lock;
+
+	char * buf = (char *)__kProcessMalloc(s, 0, &tmp_proc,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT );
+	return buf;
 }
 
 DWORD __kmalloc(DWORD s) {
@@ -615,21 +637,9 @@ unsigned char* __slab_malloc(int size) {
 
 int GetProcessMemory(int pid,int cpu, char* szout) {
 	
-	LPPROCESS_INFO current = GetCurrentTaskTssBase();
 	if (pid == -1) {
+		LPPROCESS_INFO current = GetCurrentTaskTssBase();
 		pid = current->pid;
-	}
-
-#ifdef TASK_SWITCH_ARRAY
-	LPPROCESS_INFO tss = (LPPROCESS_INFO)GetTaskTssBase();
-	LPPROCESS_INFO proc = tss + pid;
-#else
-	PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST*)GetTaskListTid(current->tid,1);
-	LPPROCESS_INFO proc = &list->proc;
-#endif
-	if (proc->status != TASK_RUN)
-	{
-		return FALSE;
 	}
 
 	if (cpu == -1) {
@@ -644,13 +654,20 @@ int GetProcessMemory(int pid,int cpu, char* szout) {
 		if (info == 0) {
 			break;
 		}
+#ifdef TASK_SWITCH_ARRAY
 		if (info->vid == (cpu<<16)+pid)
 		{
 			int len = __printf(szout + offset, 
 				"memory:%x,virtual memory:%x,size:%x,pid:%x\n", info->addr, info->vaddr, info->size, info->vid);
 			offset += len;
 		}
-
+#else
+		if (info->vid == pid) {
+			int len = __printf(szout + offset,
+				"memory:%x,virtual memory:%x,size:%x,pid:%x\n", info->addr, info->vaddr, info->size, info->vid);
+			offset += len;
+		}
+#endif
 		info = (LPMEMALLOCINFO)info->list.next;
 
 	} while (info != (LPMEMALLOCINFO)base);

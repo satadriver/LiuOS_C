@@ -177,7 +177,7 @@ DWORD __kCreateRemoteThread(int cpu,DWORD addr, DWORD module, DWORD runparam,cha
 	tss->dr7 = 0x400;
 
 	if (tss->level) {
-		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0,tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0,tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT );
 		tss->tss.esp0 = esp0 + TASK_STACK0_SIZE - STACK_TOP_DUMMY;
 	}
 	tss->tss.ss0 = KERNEL_MODE_STACK;

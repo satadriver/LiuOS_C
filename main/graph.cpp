@@ -6,6 +6,7 @@
 #include "sound/sbPlay.h"
 #include "gdi.h"
 #include "malloc.h"
+#include "utils.h"
 
 int showTxtFile(char * filename) {
 

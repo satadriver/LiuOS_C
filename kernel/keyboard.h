@@ -137,8 +137,8 @@
 
 typedef struct {
 
-	unsigned int kbdBuf[KEYBORAD_BUF_SIZE];
-	unsigned int kbdStatusBuf[KEYBORAD_BUF_SIZE];
+	unsigned char kbdBuf[KEYBORAD_BUF_SIZE];
+	unsigned char kbdStatusBuf[KEYBORAD_BUF_SIZE];
 	unsigned int kbdBufHdr;
 	unsigned int kbdBufTail;
 	unsigned int kbdStatus;

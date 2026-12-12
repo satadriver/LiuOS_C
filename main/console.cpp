@@ -25,7 +25,7 @@
 #include "cmd.h"
 #include "apictimer.h"
 
-#define MAX_HISTORY_CMD 32
+#define MAX_HISTORY_CMD		32
 
 extern "C" __declspec(dllexport) int __kConsole(unsigned int retaddr, int tid, char* filename, char* funcname, DWORD param) {
 	int ret = 0;

@@ -148,22 +148,12 @@ extern "C"  __declspec(dllexport) int gBytesPerLine;
 extern "C"  __declspec(dllexport) int gVideoWidth;
 extern "C"  __declspec(dllexport) int gVideoHeight;
 extern "C"  __declspec(dllexport) int gBytesPerPixel;
-//extern int gBytesPerFont;
-//extern int gFontLineSize;
 
 extern "C"  __declspec(dllexport) int gBigFolderWidth;
 extern "C"  __declspec(dllexport) int gBigFolderHeight;
-extern "C"  __declspec(dllexport) int gSmallFolderWidth;
-extern "C"  __declspec(dllexport) int gSmallFolderHeight;
 
 extern "C"  __declspec(dllexport) int gWindowHeight;
 extern "C"  __declspec(dllexport) unsigned int gWindowSize;
-//extern "C"  __declspec(dllexport) int gShowX;
-//extern "C"  __declspec(dllexport) int gShowY;
-
-extern "C"  __declspec(dllexport) unsigned int gConsoleWidth;
-
-extern "C"  __declspec(dllexport) unsigned int gConsoleHeight;
 #else
 extern "C"  __declspec(dllimport) unsigned char* gCCFontBase;
 extern "C"  __declspec(dllimport) DWORD gFontBase;
@@ -172,22 +162,13 @@ extern "C"  __declspec(dllimport) int gBytesPerLine;
 extern "C"  __declspec(dllimport) int gVideoWidth;
 extern "C"  __declspec(dllimport) int gVideoHeight;
 extern "C"  __declspec(dllimport) int gBytesPerPixel;
-//extern int gBytesPerFont;
-//extern int gFontLineSize;
 
 extern "C"  __declspec(dllimport) int gBigFolderWidth;
 extern "C"  __declspec(dllimport) int gBigFolderHeight;
-extern "C"  __declspec(dllimport) int gSmallFolderWidth;
-extern "C"  __declspec(dllimport) int gSmallFolderHeight;
 
 extern "C"  __declspec(dllimport) int gWindowHeight;
 extern "C"  __declspec(dllimport) unsigned int gWindowSize;
-//extern "C"  __declspec(dllimport) int gShowX;
-//extern "C"  __declspec(dllimport) int gShowY;
 
-extern "C"  __declspec(dllimport) unsigned int gConsoleWidth;
-
-extern "C"  __declspec(dllimport) unsigned int gConsoleHeight;
 #endif
 
 #pragma pack(1)
@@ -197,6 +178,7 @@ typedef struct{
 	int y;
 }POINT,*LPPOINT;
 
+
 typedef struct {
 
 	int left;
@@ -205,10 +187,6 @@ typedef struct {
 	int bottom;
 
 }RECT,*LPRECT;
-
-
-
-
 
 
 typedef struct  _FILEICON
@@ -311,6 +289,7 @@ typedef struct __WINDOWCLASS {
 
 }WINDOWCLASS, * LPWINDOWCLASS;
 
+
 typedef struct
 {
 	WINDOWCLASS window;
@@ -319,6 +298,7 @@ typedef struct
 	int fsheight;
 
 }FMWINDOW, * LPFMWINDOW;
+
 
 typedef struct {
 	POINT pos;
@@ -348,8 +328,8 @@ typedef struct {
 
 #pragma pack()
 
-extern "C" VESAINFORMATION gVesaInfo;
 
+extern "C" VESAINFORMATION gVesaInfo;
 
 
 unsigned short* getGBKCCIdx(unsigned short gbk);
@@ -511,8 +491,6 @@ extern "C"  __declspec(dllimport) int __drawWindowChars( char* font, int color, 
 
 extern "C"  __declspec(dllimport) void initDesktopWindow(WINDOWCLASS* window, char* name, int tid, int show);
 #endif
-
-
 
 
 #endif

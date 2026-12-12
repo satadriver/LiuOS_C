@@ -1,5 +1,5 @@
 #pragma once
-#include "console.h"
+#include "def.h"
 
 #pragma pack(1)
 

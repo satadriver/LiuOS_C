@@ -72,11 +72,11 @@ int getVm86ProcAddr(char * fn,int type, DWORD filedata, int size, int pid) {
 
 			if (type == DOS_EXE_FILE)
 			{
-				info[i].address = DOS_LOAD_FIRST_SEG + i * 0x1000 ; 
+				info[i].address = DOS_LOAD_FIRST_SEG + i * 0x1000  ; 
 			}
 			else
 			{
-				info[i].address = DOS_LOAD_FIRST_SEG + i * 0x1000 ;	// +0x10
+				info[i].address = DOS_LOAD_FIRST_SEG + i * 0x1000 ;	
 			}
 
 			return info[i].address;
@@ -86,13 +86,10 @@ int getVm86ProcAddr(char * fn,int type, DWORD filedata, int size, int pid) {
 	return 0;
 }
 
-//dosfile must be align with 16b
+//dosfile must be align with 16B
 int relocDos(DWORD loadseg) {
 	IMAGE_DOS_HEADER* hdr = (IMAGE_DOS_HEADER*)(loadseg << 4);
 	int dosseg = hdr->e_cparhdr + loadseg;
-	//hdr->e_cs = hdr->e_cs + dosseg;
-	//hdr->e_ss = hdr->e_ss + dosseg;
-
 	int relocoff = hdr->e_lfarlc;
 	unsigned short* relocs = (unsigned short*)((loadseg << 4) + relocoff);
 	for (int i = 0; i < hdr->e_crlc; i++)
@@ -160,6 +157,8 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 	tss->lpvasize = &tss->va_size;
 	tss->va_size = 0;
 	tss->vaddr = 0;
+	tss->lplock = &tss->lock;
+	tss->lock = 0;
 
 	if ((level & 3) == 0)
 	{
@@ -197,7 +196,7 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 	tss->tss.trap = 0;
 #endif
 
-	unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+	unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT );
 	tss->tss.esp0 = esp0 + TASK_STACK0_SIZE - STACK_TOP_DUMMY;
 
 	tss->tss.ss0 = KERNEL_MODE_STACK;
@@ -226,7 +225,7 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 		tss->tss.cs = seg;
 
 		tss->tss.ss = KERNEL_BASE_SEGMENT;
-		tss->tss.esp = V86_STACK_SIZE - STACK_TOP_DUMMY;
+		tss->tss.esp = V86_STACK_SIZE ;
 
 		tss->tss.ds = seg;
 		tss->tss.es = seg;
@@ -253,10 +252,9 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 		tss->tss.eip = dos->e_ip;
 		tss->tss.cs = seg + dos->e_cparhdr + dos->e_cs ;
 
-		tss->tss.esp = dos->e_sp - 2;
+		tss->tss.esp = dos->e_sp;
 		tss->tss.ss = seg + dos->e_cparhdr + dos->e_ss;
 
-		//DWORD dospsp = seg + dos->e_cparhdr - 0x10;
 		DWORD dospsp = seg + dos->e_cparhdr;
 
 		tss->tss.ds = dospsp;
@@ -264,22 +262,22 @@ int __initDosTss(LPPROCESS_INFO tss, int pid, DWORD addr, char * filename, char 
 		tss->tss.fs = dospsp;
 		tss->tss.gs = dospsp;
 
-		__printf(szout, "%s %d seg:%x cs:%x eip:%x ss:%x esp:%x ds:%x\r\n", 
-			__FUNCTION__,__LINE__,seg,tss->tss.cs,tss->tss.eip,tss->tss.ss,tss->tss.esp,tss->tss.ds);
+		__printf(szout, "%s %d seg:%x e_cparhdr:%x e_cs:%x e_ss:%x cs:%x eip:%x ss:%x esp:%x ds:%x\r\n", 
+			__FUNCTION__,__LINE__,seg, dos->e_cparhdr, dos->e_cs, dos->e_ss,tss->tss.cs,tss->tss.eip,tss->tss.ss,tss->tss.esp,tss->tss.ds);
 	}
 	else {
 		tss->tss.eip = 0x100;
 
 		tss->tss.cs = seg - 0x10;
 
-		tss->tss.esp = V86_STACK_SIZE - 2;
+		tss->tss.esp = V86_STACK_SIZE ;
 		tss->tss.ss = tss->tss.cs;
 
 		tss->tss.ds = tss->tss.cs;
 		tss->tss.es = tss->tss.cs;
 		tss->tss.fs = tss->tss.cs;
 		tss->tss.gs = tss->tss.cs;
-		tss->tss.ecx = 0xfff;
+		//tss->tss.ecx = 0xfff;
 
 		__printf(szout, "%s %d DOS com format file:%s\r\n\r\n",__FUNCTION__, __LINE__,filename);
 	}

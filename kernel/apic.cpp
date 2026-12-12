@@ -1557,7 +1557,8 @@ LPPROCESS_INFO SetTaskTssBase() {
 
 	int tssSize = (sizeof(PROCESS_INFO) + 0xfff) & 0xfffff000;
 	unsigned long size = tssSize* MAX_CPU_COUNT;
-	char * buf =(char*) __kProcessMalloc(size, &size, 0, id, 0, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT);
+
+	char * buf =(char*)__kMallocProcess(size, 0, id);
 	g_ap_tss_base[id] = (LPPROCESS_INFO)buf;
 	if (buf == 0) {
 		__printf(szout,"%s %d error\r\n", __FUNCTION__, __LINE__);

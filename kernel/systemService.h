@@ -50,6 +50,7 @@
 
 #endif
 
+//https://www.felixcloutier.com/x86/cpuid
 
 
 int __kYield_ipi();
@@ -98,7 +99,7 @@ extern "C"  __declspec(dllexport)void Halt();
 
 extern "C"  __declspec(dllexport) int __yield_ipi();
 
-//https://www.felixcloutier.com/x86/cpuid
+
 extern "C" __declspec(dllexport) unsigned __int64 __cpuFreq(DWORD* cpu, DWORD* max, DWORD* bus);
 
 extern "C" __declspec(dllexport) unsigned int getcpuFreq_instruction();

@@ -1,6 +1,6 @@
+
 #pragma once
-#pragma once
-#include "video.h"
+
 #include "def.h"
 
 #define SPIRAL_SMALL_CIRCLE_SIZE	48

@@ -1,8 +1,7 @@
 #pragma once
 
 #include "def.h"
-#include "video.h"
-#include "Utils.h"
+
 
 
 int showTxtFile(char * filename);

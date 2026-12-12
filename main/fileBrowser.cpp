@@ -211,7 +211,7 @@ int __kFileManager(unsigned int retaddr, int tid, char* filename, char* funcname
 	int partitionType = 0;
 
 	LPTASKCMDPARAMS cmd = (LPTASKCMDPARAMS)param;
-	//__printf(szout, "__kFileManager task tid:%x,name:%s,cmd:%d\n", tid, filename, cmd->cmd);
+	__printf(szout, "__kFileManager task tid:%x,name:%s,cmd:%d\n", tid, filename, cmd->cmd);
 
 	if (cmd->cmd == UNKNOWN_FILE_SYSTEM){
 		partitionType = getPartitionType();

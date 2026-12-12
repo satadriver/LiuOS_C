@@ -1,7 +1,6 @@
 #pragma once
 
 #include "video.h"
-#include "Utils.h"
 #include "def.h"
 
 #define COMMAND_LINE_STRING_LIMIT	32

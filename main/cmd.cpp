@@ -158,13 +158,13 @@ extern "C" __declspec(dllexport) int __cmd(char* cmd, WINDOWCLASS* window, char*
 	else if (__strcmp(params[0], "cd") == 0) {
 
 	}
-	else if (__strcmp(params[0], "keyboard") == 0)
+	else if (__strcmp(params[0], "keyid") == 0)
 	{
 		*szout = 0;
 		__sprintf(szout, "keyboard id:%x\r\n", gKeyboardID);
 		ret = __drawWindowChars(( char*)&szout, CONSOLE_FONT_COLOR, window);
 	}
-	else if (__strcmp(params[0], "mouse") == 0) {
+	else if (__strcmp(params[0], "mouseid") == 0) {
 		*szout = 0;
 		__sprintf(szout, "mouse id:%x\r\n", gMouseID);
 		ret = __drawWindowChars(( char*)&szout, CONSOLE_FONT_COLOR, window);

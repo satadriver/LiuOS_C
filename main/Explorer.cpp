@@ -373,7 +373,7 @@ int __kExplorer(unsigned int retaddr, int tid, char * filename, char * funcname,
 
 					imageSize = getSizeOfImage((char*)MAIN_DLL_SOURCE_BASE);
 					char* param = (char*)linear2phy((DWORD)&taskcmd);
-					__ipiCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "__kFileManager", 3, (DWORD)param);
+					__kCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "__kFileManager", 3, (DWORD)param);
 				
 			}
 			else if (mouseinfo.x >= atapi.pos.x && mouseinfo.x <= (atapi.pos.x + atapi.frameSize + atapi.width) && 
@@ -382,7 +382,7 @@ int __kExplorer(unsigned int retaddr, int tid, char * filename, char * funcname,
 					__strcpy(taskcmd.filename, "FileMgrISO");
 					imageSize = getSizeOfImage((char*)MAIN_DLL_SOURCE_BASE);
 					char* param = (char*)linear2phy((DWORD)&taskcmd);
-					__ipiCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "__kFileManager", 3, (DWORD)param);
+					__kCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "__kFileManager", 3, (DWORD)param);
 					//__kCreateThread((DWORD)thread, MAIN_DLL_BASE, (DWORD)&cmd, "__kClock");
 				
 			}
@@ -392,8 +392,7 @@ int __kExplorer(unsigned int retaddr, int tid, char * filename, char * funcname,
 					__strcpy(taskcmd.filename, "FileMgrFllopy");
 					imageSize = getSizeOfImage((char*)MAIN_DLL_SOURCE_BASE);
 					char* param = (char*)linear2phy((DWORD)&taskcmd);
-					__ipiCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "__kFileManager", 3, (DWORD)param);
-				
+					__kCreateProcess(MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "__kFileManager", 3, (DWORD)param);		
 			}	
 		}
 		else if (mouseinfo.status & 2)	//right click

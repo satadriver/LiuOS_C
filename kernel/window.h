@@ -29,6 +29,7 @@ typedef struct
 	int valid;
 }WINDOW_MEMU_ITEM;
 
+
 typedef struct
 {
 	POINT pos;
@@ -42,6 +43,7 @@ typedef struct
 	unsigned int backsize;
 	WINDOW_MEMU_ITEM item[LEFTCLICK_MENU_HEIGHT/2/ GRAPHCHAR_HEIGHT];
 }POPUPMENU;
+
 
 #pragma pack()
 

@@ -22,10 +22,9 @@
 #include "apicTimer.h"
 #include "coprocessor.h"
 #include "descriptor.h"
-
-
-extern void freeProcessPages(LPPROCESS_INFO proc);
-extern void freeProcessMemory(LPPROCESS_INFO proc);
+#include "malloc.h"
+#include "page.h"
+#include "taskPriority.h"
 
 
 int g_pid_lock = 0;
@@ -254,7 +253,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	tss->tss.edi = 0;
 
 	if (tss->level) {
-		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+		unsigned long esp0 = __kProcessMalloc(TASK_STACK0_SIZE, 0, tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT );
 		tss->tss.esp0 = esp0 + TASK_STACK0_SIZE - STACK_TOP_DUMMY;
 	}
 	tss->tss.ss0 = KERNEL_MODE_STACK;
@@ -499,8 +498,7 @@ int __kCreateRemoteProcess(int id,DWORD filedata, int filesize,char * filename,c
 	tmp_proc.lock = 0;
 	tmp_proc.lplock = &tmp_proc.lock;
 
-	PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST * )__kProcessMalloc(sizeof(PROCESS_INFO_LIST), 0,&tmp_proc,
-		PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+	PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST * )__kProcessMalloc(sizeof(PROCESS_INFO_LIST), 0,&tmp_proc,PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT );
 	PROCESS_INFO * lptss = &list->proc;
 	lptss->cpuid = id;
 	lptss->status = TASK_SUSPEND;

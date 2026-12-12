@@ -1,9 +1,7 @@
 
-
 #pragma once
 
 #ifndef DEF_H_H_H
-
 #define DEF_H_H_H
 
 #define NULL		0

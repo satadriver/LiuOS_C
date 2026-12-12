@@ -4,6 +4,7 @@
 #include "Utils.h"
 #include "video.h"
 #include "apic.h"
+#include "malloc.h"
 
 
 

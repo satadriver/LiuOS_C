@@ -47,7 +47,7 @@ typedef struct
 
 #pragma pack()
 
-
+void freeProcessMemory(LPPROCESS_INFO proc);
 
 QWORD getBorderAddr();
 
@@ -71,7 +71,7 @@ DWORD pageAlignSize(DWORD size,int max);
 
 DWORD __kProcessMalloc(DWORD s, DWORD *retsize, LPPROCESS_INFO proc,int tag);
 
-//void freeProcessMemory(LPPROCESS_INFO proc);
+char* __kMallocProcess(int s, int pid, int cpu);
 
 DWORD __kmalloc(DWORD s);
 

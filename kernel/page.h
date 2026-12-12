@@ -43,7 +43,7 @@ LPMEMALLOCINFO isPageIdxExist(DWORD addr, int size);
 
 LPMEMALLOCINFO findPageIdx(DWORD addr);
 
-
+void freeProcessPages(LPPROCESS_INFO proc);
 
 void linearMapping();
 

@@ -1,7 +1,6 @@
 #pragma once
 
 
-
 #include "Def.h"
 
 #define ULONG64 unsigned long long

@@ -13,6 +13,8 @@
 #include "pci.h"
 #include "apic.h"
 
+
+
 VESAINFORMATION gVesaInfo;
 
 VESAINFOBLOCK gVesaInfoBlock;
@@ -20,19 +22,27 @@ VESAINFOBLOCK gVesaInfoBlock;
 unsigned char* gCCFontBase = 0;
 
 DWORD gFontBase = 0;
+
 unsigned int gGraphBase = 0;
+
 int gVideoWidth = 0;
+
 int gVideoHeight = 0;
+
 int gBytesPerPixel = 0;
+
 int gBytesPerLine = 0;
 
 int gWindowHeight = 0;
+
 unsigned int gWindowSize = 0;
 
 int gBigFolderWidth = 0;
+
 int gBigFolderHeight = 0;
 
 int g_ScreenMode = 0;
+
 
 
 
@@ -576,7 +586,6 @@ int __drawGraphChars( char* str, int color) {
 	if (g_ScreenMode == 0) {
 		return FALSE;
 	}
-#ifndef LIUNUX_DEBUG_LOG_ON
 
 	int* x = 0;
 	int* y = 0;
@@ -603,7 +612,7 @@ int __drawGraphChars( char* str, int color) {
 		*y = 0;
 		*x = 0;
 	}
-#else
+#ifdef LIUNUX_DEBUG_LOG_ON
 	logInMem((char*)str, __strlen((char*)color));
 #endif
 	return 0;

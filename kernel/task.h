@@ -111,7 +111,9 @@ extern "C"  __declspec(dllexport) int __terminateTid(int tid);
 extern "C"  __declspec(dllexport) int __terminatePid(int pid);
 
 extern "C"  __declspec(dllexport) void enter_task_array_lock();
+
 extern "C"  __declspec(dllexport) void leave_task_array_lock();
+
 extern "C"  __declspec(dllexport) PROCESS_INFO_LIST* GetTaskListTid(int tid,int lock);
 
 extern "C"  __declspec(dllexport) void enter_task_array_lock_id(int id);
@@ -160,7 +162,6 @@ extern "C"  __declspec(dllimport) PROCESS_INFO_LIST* GetTaskListId(int id);
 
 //CPL是当前进程的权限级别(Current Privilege Level)，是当前正在执行的代码所在的段的特权级，存在于cs寄存器的低两位
 //RPL说明的是进程对段访问的请求权限(Request Privilege Level)，是对于段选择子而言的，每个段选择子有自己的RPL，
-//它说明的是进程对段访问的请求权限，有点像函数参数
 //DPL存储在段描述符中，规定访问该段的权限级别(Descriptor Privilege Level)，每个段的DPL固定
 
 //CPL <= DPL (门): 当前运行级不能低于门，如果是外部中断或CPU异常会免去这一判断

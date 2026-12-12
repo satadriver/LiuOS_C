@@ -25,14 +25,16 @@
   SOFTWARE.
 */
 
+#ifndef KANN_H
+#define KANN_H
+
 #ifdef _DEBUG
 #include "libc.h"
 #else
 #include "libc.h"
 #endif
 
-#ifndef KANN_H
-#define KANN_H
+
 
 
 

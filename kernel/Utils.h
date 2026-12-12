@@ -6,6 +6,7 @@
 #define _UTILS_H_H_H
 
 #pragma pack(1)
+
 typedef struct  
 {
 	DWORD low;
