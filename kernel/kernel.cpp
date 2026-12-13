@@ -99,9 +99,12 @@ int __kernelEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, 
 
 	initMemory();
 	__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
-	__initTask0((char*)LIUNUX_KERNEL32_DLL, "__kKernel", 0, GRAPHCHAR_HEIGHT * id * 16 + 64);
-	__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
+	
+	//__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
 	initPaging();
+
+	__initTask0((char*)LIUNUX_KERNEL32_DLL, "__kKernel", 0, GRAPHCHAR_HEIGHT * id * 16 + 64);
+
 	__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
 	InitGdt();
 	InitIDT();

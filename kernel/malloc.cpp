@@ -352,7 +352,7 @@ DWORD __kProcessMalloc(DWORD s,DWORD *outSize, LPPROCESS_INFO proc,int flag) {
 		
 		LPPROCESS_INFO target_proc = 0;
 		LPPROCESS_INFO current = (LPPROCESS_INFO)GetCurrentTaskTssBase();
-		if (current->pid == proc->pid && current->cpuid == proc->cpuid){
+		if (current->tid == proc->tid && current->cpuid == proc->cpuid){
 			target_proc = current;	
 		}
 		else{

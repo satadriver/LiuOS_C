@@ -819,9 +819,14 @@ void InitCurrentTask() {
 	cur->lpHeapBase = (char***) &cur->heapBase;
 	cur->lpHeapCnt = &cur->heapCnt;
 	cur->tss.cr3 = PDE_ENTRY_VALUE;
+	cur->pid = 0;
+	cur->tid = 0;
+	cur->vid = 0;
 
 	initKernelTss(&cur->tss, 0, 0, 0, PDE_ENTRY_VALUE, 0);
 }
+
+#include "memory.h"
 
 int __initTask0(char * filename,char *funcname,int showx,int showy) {
 	int ret = 0;
@@ -859,6 +864,10 @@ int __initTask0(char * filename,char *funcname,int showx,int showy) {
 	unsigned long stacktop = (unsigned long)(KERNEL_STACK_BASE + KTASK_STACK_SIZE * (id + 1) - STACK_TOP_DUMMY);
 
 	LPPROCESS_INFO proc = (LPPROCESS_INFO)(freeTss.lptss);
+
+	proc->tss.cr3 = __kPageAlloc(PAGE_SIZE);
+	__memset((char*)proc->tss.cr3, 0, PAGE_SIZE);
+	copyKernelCR3(0, 0, (DWORD*)proc->tss.cr3);
 	
 	__strcpy(proc->filename, (char*)filename);
 	__strcpy(proc->funcname, (char*)funcname);

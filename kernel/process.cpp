@@ -201,7 +201,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 		return FALSE;
 	}
 
-	//__printf(szout, "membase:%x,va size:%x,va:%x\n",pemap,tss->vasize,tss->vaddr);
+	__printf(szout, "membase:%x,va size:%x,va:%x\n",pemap,tss->va_size,tss->vaddr);
 
 	mapFile((char*)filedata, (char*)pemap);
 
@@ -441,7 +441,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	tss->dr6 = 0xFFFF0FF0;
 	tss->dr7 = 0x400;
 
-	//__printf(szout, "imagebase:%x,imagesize:%x,map base:%x,entry:%x,cr3:%x,esp:%x,cpu:%d,pid:%d,tid:%d\n",getImageBase((char*)pemap), imagesize, pemap, entry, tss->tss.cr3,tss->espbase,tss->cpuid,tss->pid,tss->tid);
+	__printf(szout, "imagebase:%x,imagesize:%x,map base:%x,entry:%x,cr3:%x,esp:%x,cpu:%d,pid:%d,tid:%d\n",getImageBase((char*)pemap), imagesize, pemap, entry, tss->tss.cr3,tss->stackbase,tss->cpuid,tss->pid,tss->tid);
 
 	tss->status = TASK_RUN;
 

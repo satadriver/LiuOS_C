@@ -119,6 +119,8 @@ DWORD __kCreateRemoteThread(int cpu,DWORD addr, DWORD module, DWORD runparam,cha
 	tss->tss.trap = 0;
 #endif
 
+	__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
+
 	tss->tss.cr3 = process->tss.cr3;
 
 	tss->heapCnt = process->heapCnt;
@@ -316,6 +318,8 @@ DWORD __kCreateRemoteThread(int cpu,DWORD addr, DWORD module, DWORD runparam,cha
 	InsertListTail(&father->child,&list->child);
 	InsertTaskList(list);
 #endif
+
+	__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
 
 	return TRUE;
 }
