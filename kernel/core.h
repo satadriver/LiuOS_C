@@ -130,7 +130,7 @@ struct CallGate64Descriptor {
 	QWORD baseHigh32;
 };
 
-#define Ldt64Descriptor Tss64Descriptor
+
 
 struct Tss64Descriptor {
 
@@ -139,7 +139,7 @@ struct Tss64Descriptor {
 	QWORD baseHigh32;
 };
 
-
+#define Ldt64Descriptor Tss64Descriptor
 
 #pragma pack()
 

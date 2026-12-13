@@ -666,7 +666,7 @@ char* InitGdt64() {
 	short tss_offset = 5 * sizeof (SegDescriptor);
 
 	char* tss64 = (char*)__kMalloc(0x10000);
-	unsigned long stack0 = __kMalloc(0x10000);
+	unsigned long stack0 = __kMalloc(TASK_STACK0_SIZE);
 	initTss64((TSS64_DATA*)tss64, stack0 + sizeof(TASK_STACK0_SIZE) - STACK_TOP_DUMMY);
 	makeTss64Descriptor((unsigned long long)tss64, 3, sizeof(TSS64_DATA)-1,(Tss64Descriptor*)(lpgdt + tss_offset));
 
@@ -705,9 +705,9 @@ void EnablePage64(char * pde64) {
 
 void SetLongMode() {
 	__asm {
-		mov ecx, 0xC0000080; EFER MSR
+		mov ecx, 0xC0000080			//EFER MSR
 		rdmsr
-		or eax, 1 << 8; 设置LME位
+		or eax, 1 << 8				//LME bit
 		wrmsr
 	}
 }
@@ -720,7 +720,7 @@ void InitPAE() {
 		//mov eax, cr4
 
 		//mov eax, cr4
-		or eax, 1 << 5; 设置PAE位
+		or eax, 1 << 5			//设置PAE位
 		//mov cr4, eax
 
 		//mov cr4, eax
@@ -737,7 +737,7 @@ void DisablePAE() {
 		__emit 0xe0
 		//mov eax, cr4
 		//mov eax, cr4
-		and eax, 0xffffffdf; 清除PAE位
+		and eax, 0xffffffdf		//清除PAE位
 		//mov cr4, eax
 		//mov cr4, eax
 		__emit 0x0f
@@ -763,13 +763,15 @@ void EnterLongMode() {
 		
 	__printf(szout, "__kKernelEntry64:%x\r\n", kernel64Entry);
 
+	__kcli();
+
 	DisablePaging32();
 
 	char* gdt = InitGdt64();
 
 	//InitIdt64();
 
-	char * pde64 = (char*)__kMalloc(0x1000000);
+	char * pde64 = (char*)__kMalloc(0x1000000);			//16M
 	InitPage64((QWORD*)pde64);
 
 	InitPAE();
@@ -781,8 +783,6 @@ void EnterLongMode() {
 	jmpstub[6] = 0;
 	* (DWORD*)(jmpstub + 1) =(DWORD) kernel64Entry;
 
-	DWORD kernel64EntryPoint = (DWORD)kernel64Entry;
-
 	//EnablePage64();
 
 	//SetLongMode();
@@ -791,22 +791,22 @@ void EnterLongMode() {
 	gdtbase.size = 0xffff;
 	gdtbase.addr = (unsigned long)gdt;
 
-	short troffset = 5* sizeof(Tss64Descriptor);
+	short troffset = 5* sizeof(TssDescriptor);
 
 	__asm {
-		lea eax, __bit64EntryOffset
-		mov edx, kernel64EntryPoint
+		lea eax, __bit64_long_jmp
+		mov edx, kernel64Entry
 		mov  ds : [eax] , edx
 
 		mov ax, KERNEL_MODE_CODE
-		mov word ptr ds:[__bit64EntryOffset+4],ax
+		mov word ptr ds:[__bit64_long_jmp + 4],ax
 
 		mov eax, pde64
 		mov cr3, eax
 
-		mov ecx, 0xC0000080			; EFER MSR
+		mov ecx, 0xC0000080			//EFER MSR
 		rdmsr
-		or eax, 1 << 8				;LME
+		or eax, 1 << 8				//LME
 		wrmsr
 
 		mov eax, cr0
@@ -824,7 +824,7 @@ void EnterLongMode() {
 		lea edx, gFontBase
 
 		_emit 0xea
-	__bit64EntryOffset:
+	__bit64_long_jmp:
 		_emit 0
 		_emit 0
 		_emit 0
@@ -833,7 +833,7 @@ void EnterLongMode() {
 		_emit 0	
 
 		push dword ptr KERNEL_MODE_CODE
-		push dword ptr kernel64EntryPoint
+		push dword ptr kernel64Entry
 		retf
 
 		lea eax,jmpstub
