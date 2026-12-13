@@ -72,7 +72,7 @@ int getVm86ProcAddr(char * fn,int type, DWORD filedata, int size, int pid) {
 
 			if (type == DOS_EXE_FILE)
 			{
-				info[i].address = DOS_LOAD_FIRST_SEG + i * 0x1000  ; 
+				info[i].address = DOS_LOAD_FIRST_SEG + i * 0x1000 ; 
 			}
 			else
 			{

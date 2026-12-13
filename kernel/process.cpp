@@ -201,7 +201,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 		return FALSE;
 	}
 
-	__printf(szout, "membase:%x,va size:%x,va:%x\n",pemap,tss->va_size,tss->vaddr);
+	//__printf(szout, "membase:%x,va size:%x,va:%x\n",pemap,tss->va_size,tss->vaddr);
 
 	mapFile((char*)filedata, (char*)pemap);
 
@@ -441,7 +441,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	tss->dr6 = 0xFFFF0FF0;
 	tss->dr7 = 0x400;
 
-	__printf(szout, "imagebase:%x,imagesize:%x,map base:%x,entry:%x,cr3:%x,esp:%x,cpu:%d,pid:%d,tid:%d\n",getImageBase((char*)pemap), imagesize, pemap, entry, tss->tss.cr3,tss->stackbase,tss->cpuid,tss->pid,tss->tid);
+	//__printf(szout, "imagebase:%x,imagesize:%x,map base:%x,entry:%x,cr3:%x,esp:%x,cpu:%d,pid:%d,tid:%d\n",getImageBase((char*)pemap), imagesize, pemap, entry, tss->tss.cr3,tss->stackbase,tss->cpuid,tss->pid,tss->tid);
 
 	tss->status = TASK_RUN;
 
@@ -452,7 +452,7 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 
 
 
-#define CREATE_PROCESS_DYNAMIC
+
 
 int __kCreateProcess (DWORD filedata, int filesize, char* filename, char* funcname, int syslevel, DWORD params) {
 #ifdef CREATE_PROCESS_DYNAMIC
@@ -469,12 +469,13 @@ int __kCreateRemoteProcess(int id,DWORD filedata, int filesize,char * filename,c
 	int ret = 0;
 	char szout[256];
 
- 	//DWORD filedata = linear2phy(lpfiledata);
- 	//char * filename = (char *)linear2phy((DWORD)fn);
- 	//char * funcname = (char *)linear2phy((DWORD)funname);
- 	//DWORD params = linear2phy(lpparams);
-
+#ifndef DISABLE_PAGE_MAPPING
+ 	filedata = linear2phy(filedata);
+ 	filename = (char *)linear2phy((DWORD)filename);
+ 	funcname = (char *)linear2phy((DWORD)funcname);
+ 	params = linear2phy(params);
 	//__printf(szout, "%s base:%x size:%x module:%s addr:%p function:%s addr:%p\r\n", __FUNCTION__,filedata,filesize, filename, filename, funcname, funcname);
+#endif
 
 	int mode = syslevel & 0xfffffffc;
 	DWORD level = syslevel & 3;

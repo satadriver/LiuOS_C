@@ -6,6 +6,8 @@
 #include "def.h"
 #include "ListEntry.h"
 
+#define CREATE_PROCESS_DYNAMIC
+
 
 #define DOS_COM_FILE		0
 #define DOS_EXE_FILE		1

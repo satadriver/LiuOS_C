@@ -98,9 +98,9 @@ int __kernelEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, 
 	__initVideo(vesa, fontbase);
 
 	initMemory();
+
 	__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
-	
-	//__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
+
 	initPaging();
 
 	__initTask0((char*)LIUNUX_KERNEL32_DLL, "__kKernel", 0, GRAPHCHAR_HEIGHT * id * 16 + 64);
@@ -139,8 +139,6 @@ int __kernelEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, 
 	GetCpuRate();
 
 	ret = InitLocalApicTimer();
-
-	//__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
 
 	__asm {
 		sti
@@ -189,11 +187,11 @@ int __kernelEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, 
 		__kCreateThread((unsigned int)kernelMain, KERNEL_DLL_BASE, (DWORD)&cmd, "__kKernelMain");
 
 		DWORD ml_addr = getAddrFromName(MAIN_DLL_BASE, "DlMLPTraining");
-		//__kCreateThread((unsigned int)ml_addr, MAIN_DLL_BASE, (DWORD)&cmd, "__kDeepLearning_mlp");
+
 #ifdef MODEL_TYPE_RNN
 		__kCreateProcess((unsigned int)MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "DlRNNTraining", 3, 0);
 #else
-		//__kCreateProcess((unsigned int)MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "DlMLPTraining", 3, 0);
+		__kCreateProcess((unsigned int)MAIN_DLL_SOURCE_BASE, imageSize, "main.dll", "DlMLPTraining", 3, 0);
 #endif
 	}
 
@@ -210,6 +208,7 @@ int __kernelEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, 
 	WaitOrKey(0, window.id, 0x1b);
 
 	__printf(szout, "%s %d ok\r\n", __FUNCTION__, __LINE__);
+
 	if (__findProcessFuncName(EXPLORER_TASKNAME) == FALSE)
 	{
 		imageSize = getSizeOfImage((char*)MAIN_DLL_SOURCE_BASE);
