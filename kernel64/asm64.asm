@@ -1,9 +1,9 @@
 
 
 
+LiuOS64Leave PROTO 
 
-
-LiunuxOS64Entry PROTO 
+LiuOS64Entry PROTO 
 
 
 
@@ -13,11 +13,11 @@ LiunuxOS64Entry PROTO
 
 .code 
 
-public LiunuxOS64Entry
 
 
 
-LiunuxOS64Entry proc 
+
+LiuOS64InitReg proc 
 
 mov rsp,rcx
 mov rbp,rsp
@@ -41,15 +41,15 @@ mov rax,0
 
 call rdx
 
-LiunuxOS64Entry endp
+LiuOS64InitReg endp
 
 
 
-public LiunuxOS64Leave
 
 
 
-LiunuxOS64Leave proc 
+
+LiuOS64Leave proc 
 
 cli
 
@@ -72,7 +72,7 @@ mov rsp,r9
 
 jmp  rax
 
-LiunuxOS64Leave endp
+LiuOS64Leave endp
 
 
 

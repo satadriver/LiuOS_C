@@ -156,6 +156,8 @@
 
 #define RM_EMS_BASE		 			0X100000
 
+#define KERNEL64_STACK_TOP			0x200000
+
 #define PDE_ENTRY_VALUE 			RM_EMS_BASE		//µÿ÷∑±ÿ–Î4k∂‘∆Î
 
 #define ISA_DMA_BUFFER				0X800000

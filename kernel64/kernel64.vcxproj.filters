@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="头文件">
+      <UniqueIdentifier>{86c38883-38ec-4a62-93ef-ab76738e225d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="源文件">
+      <UniqueIdentifier>{ab1a7928-edf6-4d44-844b-358f20b03dd0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="汇编">
+      <UniqueIdentifier>{e4fdde21-f5bb-42bd-8f42-1a050fb7684c}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="kernel64.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="core.h">
+      <Filter>头文件</Filter>
+    </ClCompile>
+    <ClCompile Include="core.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="kernel64.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="asm64.asm">
+      <Filter>汇编</Filter>
+    </CustomBuild>
+  </ItemGroup>
+</Project>
