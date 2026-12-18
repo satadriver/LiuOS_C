@@ -33,7 +33,10 @@ unsigned long g_pid_gen = 0;
 
 unsigned long GenPid() {
 	__enterSpinlock(&g_pid_lock);
-	g_pid_gen = g_pid_gen + __krdtsc() % 0x100;
+	int delta = __krdtsc() % 0x10;
+	if(delta == 0)
+		delta = 1;
+	g_pid_gen = g_pid_gen + delta;
 	__leaveSpinlock(&g_pid_lock);
 	return g_pid_gen;
 }
@@ -192,9 +195,9 @@ int __initProcess(LPPROCESS_INFO tss, int tid, DWORD filedata, char * filename, 
 	tss->lpvasize = &tss->va_size;
 
 	DWORD vaddr = tss->vaddr + *tss->lpvasize;
-	DWORD imagesize = getSizeOfImage((char*)filedata);
+	DWORD imgsize = getSizeOfImage((char*)filedata);
 
-	DWORD pemap = (DWORD)__kProcessMalloc(imagesize,0,tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
+	DWORD pemap = (DWORD)__kProcessMalloc(imgsize,0,tss, PAGE_READWRITE | PAGE_USERPRIVILEGE | PAGE_PRESENT | 0x80000000);
 	if (pemap <= 0) {
 		tss->status = TASK_OVER;
 		__printf(szout, "%s %d ERROR\r\n",__FUNCTION__, __LINE__);
