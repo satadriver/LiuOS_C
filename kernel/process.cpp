@@ -112,7 +112,7 @@ extern "C" __declspec(dllexport) void __terminateProcess(int tid, char* filename
 
 	//__printf(szout, "pid:%d tid:%d file:%s function:%s terminate\r\n",pid,tid,filename,funcname);
 
-	//yield();
+	//__yield();
 
 	__sleep(-1);
 }
@@ -570,6 +570,10 @@ int __kCreateRemoteProcess(int id,DWORD filedata, int filesize,char * filename,c
 	InitListEntry(&list->child);
 	InsertTaskList(list);
 #endif
+
+	__kTaskScheduleEntry();
+	__sleep(0);
+
 	return ret;
 }
 

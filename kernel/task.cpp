@@ -18,7 +18,7 @@
 #include "window.h"
 #include "coprocessor.h"
 #include "tool.h"
-
+#include "memory.h"
 
 int g_task_list_lock[256];
 
@@ -826,7 +826,7 @@ void InitCurrentTask() {
 	initKernelTss(&cur->tss, 0, 0, 0, PDE_ENTRY_VALUE, 0);
 }
 
-#include "memory.h"
+
 
 int __initTask0(char * filename,char *funcname,int showx,int showy) {
 	int ret = 0;
@@ -958,7 +958,7 @@ int __initTask0(char * filename,char *funcname,int showx,int showy) {
 //采取上述措施的目的是使操作系统软件可以支持一个“虚拟EFLAGS”寄存器。
 
 
-extern "C" int __declspec(naked) __kTaskSwitch(LIGHT_ENVIRONMENT* stack) {
+extern "C" int __declspec(naked) __kTaskSchesuleSvc(LIGHT_ENVIRONMENT* stack) {
 
 	__asm {
 		pushad
@@ -983,44 +983,8 @@ extern "C" int __declspec(naked) __kTaskSwitch(LIGHT_ENVIRONMENT* stack) {
 	}
 
 	{
-		int sleeptime = 0;
-
-		__asm {
-			mov eax,[edi]
-			mov [sleeptime],eax
-		}
-		int interval = TASK_TIME_SLICE;
-		DWORD times = sleeptime / interval;
-		DWORD mod = sleeptime % interval;
-		if (mod != 0)
-		{
-			times++;
-		}
-
-		if (times == 0) {
-			times = 1;
-		}
 		int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
 		g_sleep_count[id]++;
-
-		enter_task_array_lock();
-
-		LPPROCESS_INFO cur = (LPPROCESS_INFO)GetCurrentTaskTssBase();
-		int tid = cur->tid;
-#ifdef TASK_SWITCH_ARRAY
-		LPPROCESS_INFO tss = (LPPROCESS_INFO)GetTaskTssBase();
-		LPPROCESS_INFO process = tss + tid;
-#else
-		PROCESS_INFO_LIST* list = (PROCESS_INFO_LIST*)GetTaskListTid(tid,1);
-		LPPROCESS_INFO process = &list->proc;
-#endif
-		process->sleep = times;
-		cur->sleep = times;
-
-		process->sleep_total += times;
-		cur->sleep_total += times;
-
-		leave_task_array_lock();
 
 		int ret = __kTaskSchedule(stack,0);
 		if (ret == 0)
@@ -1067,7 +1031,7 @@ extern "C" int __declspec(naked) __kTaskSwitch(LIGHT_ENVIRONMENT* stack) {
 	}
 }
 
-extern "C" void __declspec(dllexport) yield( LIGHT_ENVIRONMENT * stack) {
+void yield_main( LIGHT_ENVIRONMENT * stack) {
 	int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
 	g_sleep_count[id]++;
 

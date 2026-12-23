@@ -101,7 +101,7 @@ PROCESS_INFO* PrioritySchedule(int sleep) {
 		}
 	}
 	else {
-		return 0;
+		//return 0;
 	}
 
 	int cnt = 0;
@@ -958,10 +958,11 @@ LPPROCESS_INFO PredictNextTask() {
 
 int PrefetchTaskCache() {
 
-	if (g_tp_cache_enable == 0|| g_dl_train_complete == 0 || g_dl_rate == 0.0) {
+	if (g_tp_cache_enable == 0|| g_dl_train_complete == 0 ||
+		g_dl_rate == 0.0 || g_dl_rate >= TASK_DISPATCH_ERROR_RATE) {
 		return 0;
 	}
-
+	int total = 0;
 	char szout[256];
 
 	PROCESS_INFO* cur = GetCurrentTaskTssBase();
@@ -969,31 +970,29 @@ int PrefetchTaskCache() {
 	int cpu = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
 
 	int ret = __GetSpinlock(cur->lplock);
-	if (ret == 0)
-		return 0;
+	if (ret) {
+		__enterSpinlock(&g_tp_lock[cpu]);
 
-	__enterSpinlock(&g_tp_lock[cpu]);
+		//__asm{cli}
+		for (int num = 0; num < TASK_PREDICTION_BUF_SIZE; num++) {
 
-	int total = 0;
-	//__asm{cli}
-	for (int num = 0; num < TASK_PREDICTION_BUF_SIZE; num++) {
+			if (g_task_predict_buf[cpu][num] == 0) {
 
-		if (g_task_predict_buf[cpu][num] == 0) {
-
-			LPPROCESS_INFO task = PredictNextTask();
-			if (task) {
-				total++;
-				g_task_predict_buf[cpu][num] = task;
+				LPPROCESS_INFO task = PredictNextTask();
+				if (task) {
+					total++;
+					g_task_predict_buf[cpu][num] = task;
+				}
+				else {
+					//break;
+				}
 			}
-			else {
-				break;
-			}		
 		}
+
+		__leaveSpinlock(&g_tp_lock[cpu]);
+
+		__leaveSpinlock(cur->lplock);
 	}
-
-	__leaveSpinlock(&g_tp_lock[cpu]);
-
-	__leaveSpinlock(cur->lplock);
 	//__asm{sti}
 	return total;
 }

@@ -42,7 +42,6 @@
 #define SVC_WRITECR				29
 
 #define SVC_SLEEP_DELAY			30
-//#define SVC_YIELD_SINGLE		30
 
 #ifdef DLL_EXPORT
 

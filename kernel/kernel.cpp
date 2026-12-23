@@ -223,12 +223,13 @@ int __kernelEntry(LPVESAINFORMATION vesa, DWORD fontbase, DWORD v86ProcessBase, 
 	{
 		ret = PrefetchTaskCache();
 		if (ret == 0) {
-			__sleep(0);
+			//__sleep(0);
+			//__sleep_delay(0);
 		}
 		else {
-			__sleep_delay(0);
+			//__sleep_delay(0);
 		}
-
+		__sleep(0);
 		if (adjust == 0) {
 			//adjust = AdjustApicTimer();
 		}

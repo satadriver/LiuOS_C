@@ -128,7 +128,7 @@ extern "C" __declspec(dllexport)int __sleep_delay(int millisecs);
 
 extern "C" __declspec(dllexport) int __yield();
 
-extern "C" __declspec(dllexport) int __kYield();
+extern "C" __declspec(dllexport) int __kTaskScheduleEntry();
 
 extern "C" __declspec(dllexport) int getCpuType(char * name);
 
@@ -235,7 +235,7 @@ extern "C" __declspec(dllimport) int __sleep(int millisecs);
 
 extern "C" __declspec(dllimport) int __yield();
 
-extern "C" __declspec(dllimport) int __kYield();
+extern "C" __declspec(dllimport) int __kTaskScheduleEntry();
 
 extern "C" __declspec(dllimport) int getCpuType(char * name);
 

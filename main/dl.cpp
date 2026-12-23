@@ -182,7 +182,7 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 	int inSize = sizeof(TaskPredictParam) / sizeof(float) - 1;
 	int n_samples = TASK_DISPATCH_SAMPLE;
 	int outSize = ML_TASK_LIMIT;
-	float** x, ** y, max, * x1;
+	float** x, ** y,  * x1;
 	kad_node_t* t;
 	
 	// construct an MLP with one hidden layers
@@ -270,7 +270,9 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 	}
 
 	while (1) {
-		__sleep_delay(-1);
+		//__sleep_delay(-1);
+
+		__sleep(0);
 	}
 	return 0;
 }
@@ -459,7 +461,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		__sleep(1000);
 	}
 
-	int i, c, n_h_layers = 1, n_h_neurons = 64, mini_size = 8, max_epoch = 16, norm = 1, n_threads = 1;
+	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 8, max_epoch = 16, norm = 1, n_threads = 1;
 	float lr = 0.001f, dropout = 0.2f;
 
 	char* fn_in = 0, *fn_out = 0;

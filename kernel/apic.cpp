@@ -1343,7 +1343,7 @@ extern "C" void __declspec(dllexport) __kApInitProc() {
 
 	ret = 0;
 	do {
-		__sleep_delay(0);
+		//__sleep_delay(0);
 		//ret = AdjustApicTimer();
 		break;
 	} while (ret == 0);
@@ -1351,11 +1351,13 @@ extern "C" void __declspec(dllexport) __kApInitProc() {
 	while (1) {
 		ret = PrefetchTaskCache();
 		if (ret == 0) {
-			__sleep(0);
+			//__sleep(0);
+			//__sleep_delay(0);
 		}
 		else {
-			__sleep_delay(0);
+			//__sleep_delay(0);
 		}
+		__sleep(0);
 	}
 }
 

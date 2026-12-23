@@ -69,7 +69,7 @@ void tasktest(LIGHT_ENVIRONMENT* env, LPPROCESS_INFO current, LPPROCESS_INFO nex
 LPPROCESS_INFO MultipleTssSchedule(LIGHT_ENVIRONMENT* env,int sleep);
 LPPROCESS_INFO SingleTssSchedule(LIGHT_ENVIRONMENT* env,int sleep);
 
-extern "C" void __declspec(dllexport) yield(LIGHT_ENVIRONMENT * stack);
+void yield_main(LIGHT_ENVIRONMENT * stack);
 
 void debugReg(PROCESS_INFO* next, PROCESS_INFO* prev);
 
@@ -88,7 +88,7 @@ void __kRemoveTask( int lock);
 
 void SetIVTVector();
 
-extern "C" int __kTaskSwitch(LIGHT_ENVIRONMENT* stack);
+extern "C" int __kTaskSchesuleSvc(LIGHT_ENVIRONMENT* stack);
 
 void InitCurrentTask();
 

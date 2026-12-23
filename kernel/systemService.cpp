@@ -93,7 +93,7 @@ DWORD __declspec(dllexport) __kServicesProc(DWORD num, DWORD * params, LIGHT_ENV
 		}
 		case SVC_YIELD:
 		{
-			yield(stack);
+			yield_main(stack);
 			break;
 		}
 		case SVC_IPI_YIELD: {
@@ -344,8 +344,8 @@ void sleep(DWORD * params, LIGHT_ENVIRONMENT* stack) {
 
 	leave_task_array_lock();
 
-	yield(stack);
-	//__kTaskSwitch(stack);
+	yield_main(stack);
+	//__kTaskSchesuleSvc(stack);
 }
 
 

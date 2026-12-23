@@ -12,6 +12,13 @@
 #include "math.h"
 #include "malloc.h"
 
+
+char* gLogDataPtr = 0;
+
+char* gLogDataBase = 0;
+
+
+
 int __isprint(int c) {
 	if (c >= 0x20 && c <= 0x7e) {
 		return TRUE;
@@ -1694,11 +1701,7 @@ int __sleep_delay(int millisecs) {
 }
 
 
-
-
-
-
-int __kYield() {
+int __kTaskScheduleEntry() {
 	__asm {
 		push edi
 		int TASK_SCHEDULE_VECTOR
@@ -1716,9 +1719,6 @@ int __yield() {
 		pop edi
 	}
 }
-
-char* gLogDataPtr = 0;
-char* gLogDataBase = 0;
 
 void logInMem(char* data, int len) {
 	if (len >= 1024)
