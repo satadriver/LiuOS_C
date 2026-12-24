@@ -30,6 +30,8 @@ struct TaskPredictParam {
 	int result;
 };
 
+int IsTrainingComplete();
+
 #pragma pack()
 
 int CollectRNNSample(TaskPredictParam* tp,int);

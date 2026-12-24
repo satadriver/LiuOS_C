@@ -136,7 +136,12 @@ int CollectDlSample(TaskPredictParam * tp,int count)
 	return g_dl_data_cnt;
 }
 
-
+int IsTrainingComplete() {
+	if (g_dl_train_complete == 0 || g_dl_rate == 0.0 || g_dl_rate > TASK_DISPATCH_ERROR_RATE) {
+		return 0;
+	}
+	return 1;
+}
 
 
 int TaskSchedulePredict(TaskPredictParam* tp) {
@@ -146,7 +151,7 @@ int TaskSchedulePredict(TaskPredictParam* tp) {
 	unsigned long long tick1 = __krdtsc();
 	//int inSize = sizeof(TaskPredictParam) / sizeof(float) - 1;
 	//int n_samples = TASK_DISPATCH_SAMPLE;
-	if (g_dl_train_complete == 0 || g_dl_rate == 0.0) {
+	if (g_dl_train_complete == 0 || g_dl_rate == 0.0 || g_dl_rate > TASK_DISPATCH_ERROR_RATE) {
 		return -1;
 	}
 	int outSize = ML_TASK_LIMIT;

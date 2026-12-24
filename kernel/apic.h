@@ -139,6 +139,8 @@ extern "C" __declspec(dllexport) unsigned long long g_td_tickcost ;
 
 extern "C" __declspec(dllexport) unsigned long long g_td_pre_tickcost ;
 
+extern "C" __declspec(dllexport) unsigned long long g_td_cache_tickcost ;
+
 extern "C" __declspec(dllexport) unsigned long long g_apic_freq[MAX_CPU_COUNT];
 
 extern "C" __declspec(dllexport) unsigned long long g_timer_tick[MAX_CPU_COUNT];
@@ -164,6 +166,8 @@ extern "C" __declspec(dllimport) int g_cpu_id[256];
 extern "C" __declspec(dllimport) unsigned long long g_td_tickcost;
 
 extern "C" __declspec(dllimport) unsigned long long g_td_pre_tickcost;
+
+extern "C" __declspec(dllimport) unsigned long long g_td_cache_tickcost;
 
 extern "C" __declspec(dllimport) unsigned long long g_apic_freq[MAX_CPU_COUNT];
 

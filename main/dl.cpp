@@ -557,6 +557,7 @@ DEFINE_TEST_THREAD(15)
 
 #define DEFINE_TEST_PROCESS_SLEEP(N) \
     extern "C" __declspec(dllexport) void TestProcess_sleep_##N() { \
+		printf("TestProcess_sleep_%d entry\r\n",N);\
         while( (g_dl_train_complete == 0 && g_dl_rate == 0.0) || g_dl_proc_test_tag ){\
 			__sleep(0);\
 		} \
@@ -566,6 +567,7 @@ DEFINE_TEST_THREAD(15)
 
 #define DEFINE_TEST_PROCESS_WORK(N) \
     extern "C" __declspec(dllexport) void TestProcess_work_##N() { \
+		printf("TestProcess_work_%d entry\r\n",N);\
         while( (g_dl_train_complete == 0 && g_dl_rate == 0.0)||g_dl_proc_test_tag  )\
 		{\
 			char data[1024]; \

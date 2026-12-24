@@ -292,11 +292,11 @@ PROCESS_INFO* PrioritySchedule(int sleep) {
 		for (int i = 0; i < count; i++) {
 #ifdef TASK_SWITCH_ARRAY
 			int pid = level_buf[i].id;
+			task_ratio[i].fv = task_total / (tss[pid].tick_run + 0.01);
+			if (task_ratio[i].fv > STATIC_PRIORITY)
+				task_ratio[i].fv = STATIC_PRIORITY;
 			//if (g_train_complete == 0) 
 			{
-				task_ratio[i].fv = task_total / (tss[pid].tick_run + 0.01);
-				if (task_ratio[i].fv > STATIC_PRIORITY)
-					task_ratio[i].fv = STATIC_PRIORITY;
 				level_buf[i].fv += task_ratio[i].fv;
 				level_buf[i].fv += cpu_ratio;
 				int window_priority = (tss[pid].window == 0 ? 0 : WINDOW_PRIORITY);
@@ -316,50 +316,47 @@ PROCESS_INFO* PrioritySchedule(int sleep) {
 				task_ratio[i].fv = task_total / (tss[i]->tick_run + 1);
 				if(task_ratio[i].fv > STATIC_PRIORITY)
 					task_ratio[i].fv = STATIC_PRIORITY;
-				level_buf[i].fv += task_ratio[i].fv;
 
-				level_buf[i].fv += cpu_ratio;
+				//if (g_train_complete == 0) 
+				{
+					level_buf[i].fv += task_ratio[i].fv;
 
-				int window_priority = (tss[i]->window == 0 ? 0 : WINDOW_PRIORITY);
-				int user_priority = (tss[i]->level == 0 ? USER_PRIORITY : 0);
-				level_buf[i].fv += (window_priority + user_priority);
-				level_buf[i].fv += tss[i]->delta;
-				level_buf[i].fv += tss[i]->priority;
-				level_buf[i].fv += tss[i]->authority;
-				level_buf[i].fv += STATIC_PRIORITY * ((tss[i]->alloc_times + tss[i]->free_times) / alloc_max);
-				level_buf[i].fv += STATIC_PRIORITY * (*(tss[i]->lpvasize) / mem_max);
-				float sleep_ratio = (tss[i]->sleep_total / (tss[i]->counter + 1)) / sleep_max;
-				level_buf[i].fv += sleep_ratio * STATIC_PRIORITY;
-				level_buf[i].fv += tss[i]->delay;
+					level_buf[i].fv += cpu_ratio;
+
+					int window_priority = (tss[i]->window == 0 ? 0 : WINDOW_PRIORITY);
+					int user_priority = (tss[i]->level == 0 ? USER_PRIORITY : 0);
+					level_buf[i].fv += (window_priority + user_priority);
+					level_buf[i].fv += tss[i]->delta;
+					level_buf[i].fv += tss[i]->priority;
+					level_buf[i].fv += tss[i]->authority;
+					level_buf[i].fv += STATIC_PRIORITY * ((tss[i]->alloc_times + tss[i]->free_times) / alloc_max);
+					level_buf[i].fv += STATIC_PRIORITY * (*(tss[i]->lpvasize) / mem_max);
+					float sleep_ratio = (tss[i]->sleep_total / (tss[i]->counter + 1)) / sleep_max;
+					level_buf[i].fv += sleep_ratio * STATIC_PRIORITY;
+					level_buf[i].fv += tss[i]->delay;
+				}
 			}
 #endif
 		}
+		tpp_buf.result = -1;
 
 		int target_id = -1;
-		//if (g_dl_train_complete == 0) 
+		int target_idx = -1;
+
+		//if (g_dl_train_complete == 0 || g_td_mix_enable)
 		{
 			QuickSortd(level_buf, 0, count - 1);
 			target_id = level_buf[count - 1].id;
-		}
 
-		tpp_buf.result = -1;
-
-		int target_idx = -1;
-		for (int i = 0; i < count; i++) {
-			if (task_ratio[i].id == target_id) {
-				target_idx = i;
-				break;
+			for (int i = 0; i < count; i++) {
+				if (task_ratio[i].id == target_id) {
+					target_idx = i;
+					break;
+				}
 			}
 		}
 
-		int num = 0;
-		if (count >= ML_TASK_LIMIT) {
-			num = ML_TASK_LIMIT;
-		}
-		else {
-			num = count;
-		}
-
+		int num = (count >= ML_TASK_LIMIT ?  ML_TASK_LIMIT: count);
 		for (int i = 0; i < num; i++) {
 #ifdef TASK_SWITCH_ARRAY
 			int pid = task_ratio[i].id;
@@ -750,14 +747,7 @@ LPPROCESS_INFO PredictNextTask() {
 		TaskPredictParam tp;
 		tp.result = -1;
 
-		int num = 0;
-		if (count >= ML_TASK_LIMIT) {
-			num = ML_TASK_LIMIT;
-		}
-		else {
-			num = count;
-		}
-
+		int num = (count >= ML_TASK_LIMIT ? ML_TASK_LIMIT : count);
 		for (int i = 0; i < num; i++) {
 #ifdef TASK_SWITCH_ARRAY
 			int pid = task_ratio[i].id;

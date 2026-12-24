@@ -44,14 +44,16 @@ unsigned long long g_td_tickcost = 0;
 
 unsigned long long g_td_pre_tickcost = 0;
 
+unsigned long long g_td_cache_tickcost = 0;
+
 LPPROCESS_INFO g_ap_tss_base[256];
 
 unsigned long long g_apic_freq[MAX_CPU_COUNT];
 
 unsigned long long g_timer_tick[MAX_CPU_COUNT];
 
-unsigned long long g_sleep_count[256] ;
-unsigned long long g_taskswitch_count[256] ;
+unsigned long long g_sleep_count[256];
+unsigned long long g_taskswitch_count[256];
 
 void enableRcba() {
 	outportd(0xcf8, 0x8000f8f0);
@@ -764,10 +766,14 @@ extern "C" void __declspec(naked) LVTTimerIntHandler(LIGHT_ENVIRONMENT* stack) {
 		unsigned long long tick2 = __krdtsc();
 
 		if (g_tp_cache_enable) {
-			g_td_pre_tickcost = (g_td_pre_tickcost + tick2 - tick1) / 2;
+			g_td_cache_tickcost = (g_td_cache_tickcost + tick2 - tick1) / 2;
 		}
-		else {
+		else if( g_dl_train_complete == 0 || g_dl_rate == 0.0 || g_dl_rate > TASK_DISPATCH_ERROR_RATE)
+		{ 
 			g_td_tickcost = (g_td_tickcost + tick2 - tick1) / 2;
+		}else
+		{
+			g_td_pre_tickcost = (g_td_pre_tickcost + tick2 - tick1) / 2;
 		}
 
 		*(DWORD*)(LOCAL_APIC_BASE + 0xB0) = 0;

@@ -571,7 +571,7 @@ int __kCreateRemoteProcess(int id,DWORD filedata, int filesize,char * filename,c
 	InsertTaskList(list);
 #endif
 
-	__kTaskScheduleEntry();
+	//__kTaskScheduleEntry();
 	__sleep(0);
 
 	return ret;
