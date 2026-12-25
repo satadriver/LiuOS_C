@@ -28,7 +28,7 @@ extern "C" __declspec(dllimport) unsigned long long g_task_pre_hit;
 extern "C" __declspec(dllimport) unsigned long long g_task_train_hit;
 #endif
 
-//#define MODEL_TYPE_RNN				
+#define MODEL_TYPE_RNN				
 //#define MODEL_TYPE_MLP	
 
 #define STATIC_PRIORITY				16
@@ -56,7 +56,6 @@ extern "C" __declspec(dllimport) unsigned long long g_task_train_hit;
 #define PREDICTION_PRIORITY			(STATIC_PRIORITY)
 
 #define TASK_PREDICTION_BUF_SIZE	64
-
 
 #define TASK_SAMPLE_FRACTOR			0X10
 

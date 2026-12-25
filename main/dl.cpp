@@ -283,18 +283,19 @@ typedef struct {
 	int n_in;
 	int ulen;
 	int n;
-	float* x;      // 输入：n_samples × T × N × 10 个 float
+	float* x;      // 输入：n_samples × T × N × 11 个 float
 	float* y;      // 标签：n_samples × N 个 float
 } bit_data_t;
 
 
-#define  SLIDE_SIZE 32
+#define  SLIDE_SIZE 8
+#define TASK_STEP_BYTES (g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
 
 
-
-static double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
-	int max_epoch, const char* fn, int n_threads)
+double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epoch, const char* fn, int n_threads)
 {
+	printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
+
 	double rate = 0.0;
 	int inSize = sizeof(TaskSwitchSample) / sizeof(float);
 
@@ -322,33 +323,35 @@ static double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 	kann_feed_bind(ua, KANN_F_TRUTH, 0, y);
 	kann_switch(ua, 1);
 
+	printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
+
 	/* [MOD] 新增：一次性定位 cost 节点索引，替代训练循环里硬编码的 kann_cost(ua, 0, 1) */
 	int i_cost = kann_find(ua, KANN_F_COST, 0);
 	if (i_cost < 0) i_cost = kann_find(ua, KANN_F_COST, -1);
 
 	for (epoch = 0; epoch < max_epoch; ++epoch) {
+		kann_shuffle(d->n, shuf);
 		double cost = 0.0;
-		long long tot = 0, tot_base = 0, n_cerr = 0;
-		for (j = 0; j < d->n - mini_size; j += mini_size) {
+		long long trained_total = 0, tot_base = 0, n_cerr = 0;
+		for (j = 0; j <= d->n - mini_size; j += mini_size) {
 			int i, b, k;
 
 			/* [MOD] 每个时间步填 x；y 先清零，只在最后一个时间步给标签 */
-			for (k = 0; k < d->ulen; ++k) {
-				for (b = 0; b < mini_size; ++b) {
-					int s = shuf[j + b];
-					for (int n = 0; n < N; ++n) {
+			for (b = 0; b < mini_size; ++b) {
+				int s = shuf[j + b];
+				for (int n = 0; n < N; ++n) {
+					/* 提前算一次 label，每个时间步都一样 */
+					int label = (d->y[(s * N + n) * 2 + 1] > 0.5f) ? 1 : 0;
+					int base_y = (b * N + n) * 2;
+
+					for (k = 0; k < d->ulen; ++k) {
 						for (i = 0; i < d->n_in; ++i) {
 							x[k][(b * N + n) * d->n_in + i] =
 								d->x[((s * SLIDE_SIZE + k) * N + n) * d->n_in + i];
 						}
-						/* [MOD] 标签先清零 */
-						y[k][(b * N + n) * 2] = 0.0f;
-						y[k][(b * N + n) * 2 + 1] = 0.0f;
-						/* [MOD] 只在最后时间步监督；若想每步都监督，删掉此 if 即可 */
-						if (k == d->ulen - 1) {
-							int label = (d->y[(s * N + n) * 2 + 1] > 0.5f) ? 1 : 0;
-							y[k][(b * N + n) * 2 + label] = 1.0f;
-						}
+						/* 每个时间步都填完整 one-hot，避免残留 */
+						y[k][base_y + label] = 1.0f;
+						y[k][base_y + (1 - label)] = 0.0f;
 					}
 				}
 			}
@@ -358,13 +361,9 @@ static double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 					printf("FATAL: no cost node found\n");
 					break;
 				}
-				printf("find label 0  -> %d\n", kann_find(ua, KANN_F_COST, 0));
-				printf("find label -1 -> %d\n", kann_find(ua, KANN_F_COST, -1));
-				printf("y[ulen-1][0..3] = %f %f %f %f\n",
-					y[d->ulen - 1][0], y[d->ulen - 1][1],
-					y[d->ulen - 1][2], y[d->ulen - 1][3]);
-				/* [MOD] 可选调试：原代码未调用 check_labels；不需要可注释掉下一行 */
-				/* check_labels(ua); */
+				//printf("find label 0  -> %d\n", kann_find(ua, KANN_F_COST, 0));
+				//printf("find label -1 -> %d\n", kann_find(ua, KANN_F_COST, -1));
+				//printf("y[ulen-1][0..3] = %f %f %f %f\n",y[d->ulen - 1][0], y[d->ulen - 1][1],y[d->ulen - 1][2], y[d->ulen - 1][3]);
 			}
 
 			int n_total = 0;
@@ -373,18 +372,25 @@ static double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 			float c = kann_cost(ua, i_cost, 1);
 			int n_err = kann_class_error(ua, &n_total);
 
-			if (j < 5) {
-				printf("epoch %d,j:%d : cost=%lf, n_err=%d, n_total=%d\n",
-					epoch, j, c, n_err, n_total);
+			if (epoch == 0 && j == 0) {
+				printf("c=%lf n_err=%d n_total=%d y0=%f y1=%f\n",c, n_err, n_total, y[0][0], y[0][1]);
 			}
 
 			cost += c * mini_size * N;
 			n_cerr += n_err;
 			tot_base += n_total;
 
+			//if (epoch == 0 && j == 0) printf("before RMSprop n_var=%d\n", n_var);
 			kann_RMSprop(n_var, lr, 0, 0.9f, ua->g, ua->x, r);
+			//if (epoch == 0 && j == 0) printf("after RMSprop\n");
 
-			tot += mini_size * N;
+			trained_total += mini_size * N;
+		}
+
+		if (i_cost < 0) {
+			printf("FATAL: no cost node found\n");
+			// 清理后返回
+			return 0.0;
 		}
 
 		/* [MOD] 新增：tot_base 为 0 时跳过 rate 计算，避免除零产生 nan 导致训练永不完成 */
@@ -393,25 +399,40 @@ static double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 			rate = 100.0f;
 			continue;
 		}
-
-		if (cost < best_cost) {
-			best_cost = cost;
+		double epoch_cost = trained_total ? cost / trained_total : 1e30;
+		if (epoch_cost < best_cost) 
+		{ 
+			best_cost = epoch_cost;
 			if (fn) kann_save(fn, ann);
 		}
+
 		rate = 100.0f * n_cerr / tot_base;
-		printf("epoch: %d; cost: %lf (class error: %lf)\n",
-			epoch + 1, tot_base ? cost / tot : 0.0, rate);
+		printf("epoch: %d; cost: %lf (class error: %lf%%)\n",epoch + 1, tot_base ? cost / trained_total : 0.0, rate);
+
+		//printf("epoch %d, cost=%lf, n_err=%d, n_total=%d\n", epoch, c, n_err, n_total);
 	}
 
 	for (j = 0; j < d->ulen; ++j) {
 		free(y[j]); free(x[j]);
 	}
 	free(y); free(x); free(r); free(shuf);
+
+	g_dl_rate = rate;
+	//kann_delete(ann); // TODO: also to free x, y and x1
+	if (rate < TASK_DISPATCH_ERROR_RATE) {
+		g_dl_train_complete = 1;
+		printf("%s %d train complete,rate:%lf%%\r\n", __FUNCTION__, __LINE__, rate);
+	}
+
+	while (1) {
+		__sleep(0);
+	}
+
 	return rate;
 }
 
 
-#define TASK_STEP_BYTES (g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
+
 
 extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid, char* filename, char* funcname, DWORD param)
 {
@@ -420,13 +441,13 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	DlTestProcess(0, ML_TASK_LIMIT);
 
 	while (g_dl_task_total < ML_TASK_LIMIT) {
-		__sleep(1000);
+		__sleep_delay(0);
 		g_dl_task_total = GetProcessNum();
 	}
 
-	g_rnn_task_count = GetMaxProcessNum(&g_rnn_sample_cpu);
+	printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
 
-	DWORD tick1 = g_cmos_period_tick_cnt;
+	g_rnn_task_count = GetMaxProcessNum(&g_rnn_sample_cpu);
 
 	/* [MOD] 原 step 用 sizeof(int)，与采集端 sizeof(float) 不一致；改用统一宏 */
 	int step = TASK_STEP_BYTES;
@@ -441,7 +462,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		g_dl_ann = 0;
 	}
 	if (g_dl_data) {
-		free(g_dl_data);
+		__kFree((unsigned long)g_dl_data);
 		g_dl_data = 0;
 	}
 	/* [MOD] 原条件 "g_dl_data == 0 && g_dl_data_cnt == 0" 在 free 后恒真，
@@ -458,10 +479,10 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	printf("%s %d start\r\n", __FUNCTION__, __LINE__);
 
 	while (g_dl_data_cnt < TASK_DISPATCH_SAMPLE) {
-		__sleep(1000);
+		__sleep_delay(0);
 	}
 
-	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 8, max_epoch = 16, norm = 1, n_threads = 1;
+	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 30, norm = 1, n_threads = 1;
 	float lr = 0.001f, dropout = 0.2f;
 
 	char* fn_in = 0, *fn_out = 0;

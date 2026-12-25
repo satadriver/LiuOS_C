@@ -3,9 +3,9 @@
 #include "def.h"
 #include "kann-master/kann.h"
 
-#define		TASK_DISPATCH_SAMPLE		(0x1000)
+#define		TASK_DISPATCH_SAMPLE		(0x400)
 
-#define		ML_TASK_LIMIT				64
+#define		ML_TASK_LIMIT				32
 
 #define		TASK_DISPATCH_ERROR_RATE	(10.0)
 
