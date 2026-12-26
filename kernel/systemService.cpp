@@ -182,7 +182,6 @@ DWORD __declspec(dllexport) __kServicesProc(DWORD num, DWORD * params, LIGHT_ENV
 			break;
 		}
 		case SVC_TEMPERATURE: {
-
 			r = CpuTemperature((unsigned long*)params[0]);
 			break;
 		}
@@ -235,6 +234,11 @@ DWORD __declspec(dllexport) __kServicesProc(DWORD num, DWORD * params, LIGHT_ENV
 		}
 		case SVC_READCR: {
 			getcrs((char*)params[0]);
+		}
+		case SVC_REMOTE_SLEEP: {
+			DWORD cpu = (DWORD)params[1];
+			DWORD t = (DWORD)params[2];
+			r = IpiRemoteSleep(cpu, t);
 		}
 		default: {
 			r = 0;
@@ -708,6 +712,13 @@ unsigned __int64 __krdtsc() {
 	}
 }
 
+int __rsleep(int cpunum,int t) {
+	__asm {
+		mov eax,SVC_REMOTE_SLEEP
+		lea edi, cpunum
+		INT SYSTEM_INT_VECTOR
+	}
+}
 
 DWORD __timestamp(unsigned long* params) {
 

@@ -317,6 +317,11 @@ static int kann_class_error_core(const kann_t *ann, int *base)
  * @@MT: multi-threading *
  *************************/
 
+//#define HAVE_PTHREAD
+//#define pthread_t unsigned long
+//#define pthread_mutex_t unsigned long
+//#define pthread_cond_t unsigned long
+
 #ifdef HAVE_PTHREAD
 #include <pthread.h>
 

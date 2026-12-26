@@ -12,6 +12,7 @@
 #include "DeepLearning.h"
 #include "cmosPeriodTimer.h"
 #include "apicTimer.h"
+#include "device.h"
 
 
 int GetMaxProcessNum(int * cpuid) {
@@ -535,7 +536,7 @@ int GetTaskRatio(char* szout) {
 	return outlen;
 }
 
-#include "device.h"
+
 
 DWORD InterruptPerSec() {
 	int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20)>>24;

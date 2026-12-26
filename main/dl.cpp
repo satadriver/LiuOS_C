@@ -288,8 +288,8 @@ typedef struct {
 } bit_data_t;
 
 
-#define  SLIDE_SIZE 8
-#define TASK_STEP_BYTES (g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
+#define  SLIDE_SIZE			8
+#define TASK_STEP_BYTES		(g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
 
 
 double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epoch, const char* fn, int n_threads)
@@ -482,7 +482,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		__sleep_delay(0);
 	}
 
-	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 30, norm = 1, n_threads = 1;
+	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 20, norm = 1, n_threads = 1;
 	float lr = 0.001f, dropout = 0.2f;
 
 	char* fn_in = 0, *fn_out = 0;

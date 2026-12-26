@@ -116,6 +116,8 @@ void WaitIcrFree();
 
 int GetTssSize();
 
+int IpiRemoteSleep(int id, int t);
+
 extern "C" void __declspec(dllexport) __kApInitProc();
 
 extern "C" void __declspec(dllexport) HpetTimerHandler(LIGHT_ENVIRONMENT* stack);

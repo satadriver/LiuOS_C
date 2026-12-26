@@ -545,20 +545,17 @@ int IpiCreateThread(char* addr,  char* module, unsigned long p, char* funname)
 				__memset(subparam->params, 0, sizeof(TASKCMDPARAMS));
 			}
 
-			__leaveSpinlock(&g_ipi_lock[id]);
 			SetIcr(id, APIC_IPI_VECTOR, 0, 0);
 	
 			//__printf(szout, "%s cpu:%d module:%x function:%s\r\n", __FUNCTION__, id, subparam->module, subparam->funcname);
 
-			return TRUE;
+			ret= TRUE;
 		}
 	}
 
 	__leaveSpinlock(&g_ipi_lock[id]);
 
-	__printf(szout, "%s cpu:%d  function:%s error\r\n", __FUNCTION__, id, funname);
-	
-	return 0;
+	return ret;
 }
 
 
@@ -611,25 +608,40 @@ int IpiCreateProcess(DWORD base, int size, char* fn, char* func, int level, unsi
 				__memset(subparam->params, 0, sizeof(TASKCMDPARAMS));
 			}
 
-			__leaveSpinlock(&g_ipi_lock[id]);
 			SetIcr(id, APIC_IPI_VECTOR, 0, 0);
 
-#if 0
-			__printf(szout, "%s cpu:%d base:%x size:%x module:%s addr:%p function:%s addr:%p level:%d param:%x\r\n", 
-				__FUNCTION__, id, subparam->base, subparam->size, subparam->base, &subparam->base, 
-				subparam->funcname, &subparam->funcname, subparam->level, subparam->params);
-#endif
-			return TRUE;
+			ret = TRUE;
 		}
 	}
-	__printf(szout, "%s cpu:%d  function:%s error\r\n",__FUNCTION__, id, func);
+
 	__leaveSpinlock(&g_ipi_lock[id]);
 	
-	return 0;
+	return ret;
+}
+
+int IpiRemoteSleep(int id,int t) {
+	char szout[256];
+	int ret = 0;
+	__enterSpinlock(&g_ipi_lock[id]);
+
+	IPI_MSG_PARAM* msg = (IPI_MSG_PARAM*)g_ipi_buf[id];
+	for (int i = 0; i < IPI_MSG_LIMIT; i++) {
+		if (msg[i].valid == 0) {
+			msg[i].cmd = IPI_REMOTE_SLEEP;
+			msg[i].valid = 1;
+			msg[i].id = id;
+			int * lpparam = (int*)msg[i].param;
+			*lpparam = t;
+			SetIcr(id, APIC_IPI_VECTOR, 0, 0);
+			ret = 1;
+		}
+	}
+
+	__leaveSpinlock(&g_ipi_lock[id]);
+	return ret;
 }
 
 
-int g_ap_response = 0;
 
 extern "C" void __declspec(naked) IPIIntHandler(LIGHT_ENVIRONMENT * stack) {
 	__asm {
@@ -668,8 +680,6 @@ extern "C" void __declspec(naked) IPIIntHandler(LIGHT_ENVIRONMENT * stack) {
 				msg[i].valid = 0;
 				msg[i].id = -1;
 
-				//__printf(szout,"cpu:%d %s %d cmd:%d\r\n",cpu, __FUNCTION__,__LINE__,cmd);
-
 				if (cmd == IPI_CREATEPROCESS) {
 					IPI_CREATEPROCESS_PARAM* subparam = (IPI_CREATEPROCESS_PARAM*)msg[i].param;
 					DWORD base = (DWORD)subparam->base;
@@ -694,13 +704,18 @@ extern "C" void __declspec(naked) IPIIntHandler(LIGHT_ENVIRONMENT * stack) {
 						__kCreateThread((DWORD)addr, (DWORD)module, (unsigned long)p, funcname);
 					}
 				}
+				else if (cmd == IPI_REMOTE_SLEEP) {
+					int * lpparam = (int*)msg[i].param;
+					int t = *lpparam;
+					__sleep(t);
+				}
 				else if (cmd == IPI_RESPONSE) {
-					g_ap_response++;
+
 				}
 				else {
 
 				}
-				break;
+				//break;
 			}
 		}
 		__leaveSpinlock(&g_ipi_lock[cpu]);
@@ -1426,10 +1441,10 @@ void BPCodeStart() {
 #else
 	SetIcr(0, 0, 5, 3);
 #endif
-	__sleep_delay(0);
+	__sleep(0);
 
 	SetIcr(0, 0, 5, 3);
-	__sleep_delay(0);
+	__sleep(0);
 
 #if 0
 	WaitIcrFree();
@@ -1438,17 +1453,17 @@ void BPCodeStart() {
 #else
 	SetIcr(0, AP_INIT_ADDRESS >> 12, 6, 3);
 #endif
-	__sleep_delay(0);
+	__sleep(0);
 
 #if 0
 	WaitIcrFree();
 	v = 0xc4600 | (AP_INIT_ADDRESS >> 12);
 	*(DWORD*)(LOCAL_APIC_BASE + 0x300) = v;
-	__sleep_delay(0);
+	__sleep(0);
 #else
 	SetIcr(0, AP_INIT_ADDRESS >> 12, 6, 3);
 #endif
-	__sleep_delay(0);
+	__sleep(0);
 
 	InitLocalApicErr();
 
@@ -1477,7 +1492,7 @@ void BPCodeStart() {
 	
 	extern int g_cpu_total_apci;
 	while (g_cpu_total_apci != g_cpu_total) {
-		__sleep_delay(0);
+		__sleep(0);
 	}
 
 	g_cpu_start_tick[cpu] = __krdtsc();
