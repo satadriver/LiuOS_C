@@ -550,6 +550,7 @@ int IpiCreateThread(char* addr,  char* module, unsigned long p, char* funname)
 			//__printf(szout, "%s cpu:%d module:%x function:%s\r\n", __FUNCTION__, id, subparam->module, subparam->funcname);
 
 			ret= TRUE;
+			break;
 		}
 	}
 
@@ -611,6 +612,7 @@ int IpiCreateProcess(DWORD base, int size, char* fn, char* func, int level, unsi
 			SetIcr(id, APIC_IPI_VECTOR, 0, 0);
 
 			ret = TRUE;
+			break;
 		}
 	}
 
@@ -634,6 +636,7 @@ int IpiRemoteSleep(int id,int t) {
 			*lpparam = t;
 			SetIcr(id, APIC_IPI_VECTOR, 0, 0);
 			ret = 1;
+			break;
 		}
 	}
 

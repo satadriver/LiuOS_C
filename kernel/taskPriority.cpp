@@ -480,7 +480,12 @@ PROCESS_INFO* PrioritySchedule(int sleep) {
 			g_task_train_hit++;
 		}
 		else {
-			int seq = TaskSchedulePredict(&tpp_buf);
+			int seq = 0;
+#ifdef MODEL_TYPE_RNN
+			seq = TaskSchedulePredictRNN(&tpp_buf);
+#else
+			seq = TaskSchedulePredictMLP(&tpp_buf);
+#endif
 			if (seq >= 0 && seq < count) {
 				if (g_td_mix_enable) {
 					int id = task_ratio[seq].id;
@@ -901,8 +906,12 @@ LPPROCESS_INFO PredictNextTask() {
 				tp.task[i].delay = 0.0;
 			}
 		}
-
-		int seq = TaskSchedulePredict(&tp);
+		int seq = 0;
+#ifdef MODEL_TYPE_RNN
+		seq = TaskSchedulePredictRNN(&tp);
+#else
+		seq = TaskSchedulePredictMLP(&tp);
+#endif
 		if (seq >= 0 && seq < count) {
 			target_id = task_ratio[seq].id;
 			

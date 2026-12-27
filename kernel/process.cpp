@@ -572,7 +572,8 @@ int __kCreateRemoteProcess(int id,DWORD filedata, int filesize,char * filename,c
 #endif
 
 	//__kTaskScheduleEntry();
-	__sleep(0);
+	//__sleep(0);
+	//__rsleep(id,0);
 
 	return ret;
 }

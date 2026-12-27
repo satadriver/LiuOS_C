@@ -239,6 +239,7 @@ DWORD __declspec(dllexport) __kServicesProc(DWORD num, DWORD * params, LIGHT_ENV
 			DWORD cpu = (DWORD)params[1];
 			DWORD t = (DWORD)params[2];
 			r = IpiRemoteSleep(cpu, t);
+			break;
 		}
 		default: {
 			r = 0;

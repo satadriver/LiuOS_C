@@ -263,10 +263,11 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 	double error = 100.0 * n_err / n_samples;
 	printf("Task Prediction sample:%d, input dimension:%d, output dimension:%d, error rate: %lf%%, sample seconds:%d, train seconds:%d\r\n", 
 		TASK_DISPATCH_SAMPLE, inSize,outSize,error, sampleTime,trainTime);
-	g_dl_rate = error;
+	
 	//kann_delete(ann); // TODO: also to free x, y and x1
 	if (error< TASK_DISPATCH_ERROR_RATE) {
 		g_dl_train_complete = 1;
+		g_dl_rate = error;
 	}
 
 	while (1) {
@@ -279,17 +280,7 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 
 
 
-typedef struct {
-	int n_in;
-	int ulen;
-	int n;
-	float* x;      // 输入：n_samples × T × N × 11 个 float
-	float* y;      // 标签：n_samples × N 个 float
-} bit_data_t;
 
-
-#define  SLIDE_SIZE			8
-#define TASK_STEP_BYTES		(g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
 
 
 double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epoch, const char* fn, int n_threads)
@@ -417,17 +408,6 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 	}
 	free(y); free(x); free(r); free(shuf);
 
-	g_dl_rate = rate;
-	//kann_delete(ann); // TODO: also to free x, y and x1
-	if (rate < TASK_DISPATCH_ERROR_RATE) {
-		g_dl_train_complete = 1;
-		printf("%s %d train complete,rate:%lf%%\r\n", __FUNCTION__, __LINE__, rate);
-	}
-
-	while (1) {
-		__sleep(0);
-	}
-
 	return rate;
 }
 
@@ -437,6 +417,8 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid, char* filename, char* funcname, DWORD param)
 {
 	printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
+
+	unsigned long long tick1 = g_cmos_period_tick_cnt;
 
 	DlTestProcess(0, ML_TASK_LIMIT);
 
@@ -533,13 +515,31 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	}
 	g_dl_ann = kann_new(kann_layer_cost(t, 2, KANN_C_CEM), 0);
 
-	g_dl_rate = rnn_train(g_dl_ann, d, lr, mini_size, max_epoch, fn_out, n_threads);
+	double rate = rnn_train(g_dl_ann, d, lr, mini_size, max_epoch, fn_out, n_threads);
 	if (g_dl_rate < TASK_DISPATCH_ERROR_RATE) {
 		g_dl_train_complete = 1;
 	}
 	free(d->x);
 	free(d->y);
 	free(d);
+
+	unsigned long long tick2 = g_cmos_period_tick_cnt;
+
+	unsigned long long traincost = tick2 - tick1;
+	
+	//kann_delete(ann); // TODO: also to free x, y and x1
+	if (rate < TASK_DISPATCH_ERROR_RATE) {
+		g_dl_train_complete = 1;
+		g_dl_rate = rate;
+
+		TaskSchedulePredictRNNInit();
+	}
+
+	printf("%s %d train complete,rate:%lf%%,cost time:%d seconds\r\n", __FUNCTION__, __LINE__, rate, (int)traincost);
+
+	while (1) {
+		__sleep(0);
+	}
 	return 0;
 }
 

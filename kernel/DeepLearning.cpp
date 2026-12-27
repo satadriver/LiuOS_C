@@ -144,7 +144,7 @@ int IsTrainingComplete() {
 }
 
 
-int TaskSchedulePredict(TaskPredictParam* tp) {
+int TaskSchedulePredictMLP(TaskPredictParam* tp) {
 
 	//printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
 	
@@ -179,7 +179,92 @@ int TaskSchedulePredict(TaskPredictParam* tp) {
 
 
 
+/* 全局只 unroll 一次，训练完就准备好推理图 */
+static kann_t* g_dl_infer = 0;   /* 推理专用 unroll 图，batch=1 */
 
+								 /* 训练完成后调用一次：准备推理图 */
+int TaskSchedulePredictRNNInit(void)
+{
+	if (!g_dl_ann) return -1;
+	if (g_dl_infer) { kann_delete(g_dl_infer); g_dl_infer = 0; }
+	g_dl_infer = kann_unroll(g_dl_ann, SLIDE_SIZE);
+	if (!g_dl_infer) return -1;
+	kann_set_batch_size(g_dl_infer, 1);
+	kann_switch(g_dl_infer, 0);
+	return 0;
+}
+
+int TaskSchedulePredictWindow(const TaskPredictWindow* win)
+{
+	if (g_dl_train_complete == 0 || g_dl_rate == 0.0 ||
+		g_dl_rate > TASK_DISPATCH_ERROR_RATE || g_dl_infer == 0)
+		return -1;
+	if (win == 0 || win->n_steps <= 0 || win->n_steps > SLIDE_SIZE)
+		return -1;
+
+	const int N = g_rnn_task_count;
+	if (N <= 0 || N > ML_TASK_LIMIT) return -1;
+
+	const int inSize = sizeof(TaskSwitchSample) / sizeof(float);
+	const int ulen = SLIDE_SIZE;
+
+	/* 本地缓冲，不持锁做推理，避免锁内长耗时/睡眠 */
+	float* xbuf[SLIDE_SIZE];
+	for (int k = 0; k < ulen; ++k) {
+		xbuf[k] = (float*)calloc((size_t)N * inSize, sizeof(float));
+		if (!xbuf[k]) {
+			for (int m = 0; m < k; ++m) free(xbuf[m]);
+			return -1;
+		}
+		int src = k - (ulen - win->n_steps);
+		if (src < 0) src = 0;
+		if (src >= win->n_steps) src = win->n_steps - 1;
+		for (int n = 0; n < N; ++n)
+			memcpy(&xbuf[k][n * inSize], &win->steps[src].task[n],
+				sizeof(TaskSwitchSample));
+	}
+
+	/* 推理期间只保护 g_dl_infer，不进 g_dl_lock */
+	__enterSpinlock(&g_dl_lock);
+	kann_feed_bind(g_dl_infer, KANN_F_IN, 0, xbuf);
+	const float* y1 = kann_apply1(g_dl_infer, xbuf[0]);
+	float best = -1.0f;
+	int num = -1;
+	if (y1) {
+		for (int n = 0; n < N; ++n) {
+			float p = y1[n * 2 + 1];
+			if (p > best) { best = p; num = n; }
+		}
+	}
+	__leaveSpinlock(&g_dl_lock);
+
+	for (int k = 0; k < ulen; ++k) free(xbuf[k]);
+	return (best >= 0.0f) ? num : -1;
+}
+
+/* 单点封装：锁只在这里加一次 */
+static TaskPredictParam g_hist[SLIDE_SIZE];
+static int g_hist_cnt = 0;
+
+int TaskSchedulePredictRNN(TaskPredictParam* tp)
+{
+	if (!tp) return -1;
+
+	__enterSpinlock(&g_dl_lock);
+	if (g_hist_cnt < SLIDE_SIZE) {
+		g_hist[g_hist_cnt++] = *tp;
+	}
+	else {
+		__memmove((char*)&g_hist[0], (char*)&g_hist[1],sizeof(TaskPredictParam) * (SLIDE_SIZE - 1));
+		g_hist[SLIDE_SIZE - 1] = *tp;
+	}
+	TaskPredictWindow win;
+	win.n_steps = g_hist_cnt;
+	memcpy(win.steps, g_hist, sizeof(TaskPredictParam) * SLIDE_SIZE);
+	__leaveSpinlock(&g_dl_lock);
+
+	return TaskSchedulePredictWindow(&win);   /* 内部锁已与上面分离 */
+}
 
 
 
