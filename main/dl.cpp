@@ -320,7 +320,14 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 	int i_cost = kann_find(ua, KANN_F_COST, 0);
 	if (i_cost < 0) i_cost = kann_find(ua, KANN_F_COST, -1);
 
+	if (d->n < mini_size) { printf("FATAL: n_samples<mini_size\n"); return 0.0; }
+
+	printf("CONF: N=%d ulen=%d n_in=%d mini=%d n_samples=%d n_var_ann=%d\n",
+		N, d->ulen, d->n_in, mini_size, d->n, kann_size_var(ann));
+
 	for (epoch = 0; epoch < max_epoch; ++epoch) {
+		if (i_cost < 0) { printf("FATAL: no cost node\n"); return 0.0; }
+
 		kann_shuffle(d->n, shuf);
 		double cost = 0.0;
 		long long trained_total = 0, tot_base = 0, n_cerr = 0;
@@ -347,16 +354,6 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 				}
 			}
 
-			if (epoch == 0 && j == 0) {
-				if (i_cost < 0) {
-					printf("FATAL: no cost node found\n");
-					break;
-				}
-				//printf("find label 0  -> %d\n", kann_find(ua, KANN_F_COST, 0));
-				//printf("find label -1 -> %d\n", kann_find(ua, KANN_F_COST, -1));
-				//printf("y[ulen-1][0..3] = %f %f %f %f\n",y[d->ulen - 1][0], y[d->ulen - 1][1],y[d->ulen - 1][2], y[d->ulen - 1][3]);
-			}
-
 			int n_total = 0;
 
 			/* [MOD] 用定位到的 i_cost，替代硬编码 0 */
@@ -376,6 +373,22 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 			//if (epoch == 0 && j == 0) printf("after RMSprop\n");
 
 			trained_total += mini_size * N;
+
+			if (epoch == 0 && j == 0) {
+				if (i_cost < 0) {
+					printf("FATAL: no cost node found\n");
+					break;
+				}
+				//printf("find label 0  -> %d\n", kann_find(ua, KANN_F_COST, 0));
+				//printf("find label -1 -> %d\n", kann_find(ua, KANN_F_COST, -1));
+				//printf("y[ulen-1][0..3] = %f %f %f %f\n",y[d->ulen - 1][0], y[d->ulen - 1][1],y[d->ulen - 1][2], y[d->ulen - 1][3]);
+
+				printf("c=%lf n_err=%d n_total=%d y0=%.1f,%.1f y1=%.1f,%.1f ylast=%.1f,%.1f\n",
+					c, n_err, n_total,
+					y[0][0], y[0][1],
+					y[1][0], y[1][1],
+					y[d->ulen - 1][0], y[d->ulen - 1][1]);
+			}
 		}
 
 		if (i_cost < 0) {
@@ -465,7 +478,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	}
 
 	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 20, norm = 1, n_threads = 1;
-	float lr = 0.001f, dropout = 0.2f;
+	float lr = 0.001f, dropout = 0.1f;
 
 	char* fn_in = 0, *fn_out = 0;
 
@@ -513,12 +526,11 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		t = kann_layer_gru(t, n_h_neurons, rnn_flag);
 		t = kann_layer_dropout(t, dropout);
 	}
+	t->ext_label = 1;   /* 标记输出层，供推理定位 */
 	g_dl_ann = kann_new(kann_layer_cost(t, 2, KANN_C_CEM), 0);
 
 	double rate = rnn_train(g_dl_ann, d, lr, mini_size, max_epoch, fn_out, n_threads);
-	if (g_dl_rate < TASK_DISPATCH_ERROR_RATE) {
-		g_dl_train_complete = 1;
-	}
+
 	free(d->x);
 	free(d->y);
 	free(d);
@@ -526,12 +538,12 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	unsigned long long tick2 = g_cmos_period_tick_cnt;
 
 	unsigned long long traincost = tick2 - tick1;
-	
+
+	g_dl_rate = rate;
 	//kann_delete(ann); // TODO: also to free x, y and x1
 	if (rate < TASK_DISPATCH_ERROR_RATE) {
 		g_dl_train_complete = 1;
-		g_dl_rate = rate;
-
+		
 		TaskSchedulePredictRNNInit();
 	}
 

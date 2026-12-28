@@ -5,11 +5,11 @@
 
 #define		TASK_DISPATCH_SAMPLE		(0x400)
 
-#define		ML_TASK_LIMIT				32
+#define		ML_TASK_LIMIT				64
 
 #define		TASK_DISPATCH_ERROR_RATE	(15.0)
 
-#define		SLIDE_SIZE					4
+#define		SLIDE_SIZE					16
 
 #define		TASK_STEP_BYTES				(g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
 

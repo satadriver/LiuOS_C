@@ -207,7 +207,7 @@ extern "C" __declspec(dllexport) int tetris_entry(unsigned int retaddr, int tid,
         __draw_full_board();
 
         // 5. 硬件休眠，将 CPU 让给其他任务，防止疯狂刷屏
-        __sleep_delay(0);
+        __sleep(0);
     }
 
     __DestroyWindow(&window);
