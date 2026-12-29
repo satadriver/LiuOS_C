@@ -283,62 +283,95 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 
 
 
-double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epoch, const char* fn, int n_threads)
+double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
+	int max_epoch, const char* fn, int n_threads)
 {
 	printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
 
 	double rate = 0.0;
 	int inSize = sizeof(TaskSwitchSample) / sizeof(float);
+	(void)inSize;
 
-	float** x, ** y, *r, best_cost = 1e30f;
-	int epoch, j, n_var, *shuf;
-	kann_t* ua;
+	float** x = 0, ** y = 0, * r = 0, best_cost = 1e30f;
+	int epoch, j, * shuf = 0;
+	kann_t* ua = 0;
 
 	int N = g_rnn_task_count;
 
-	n_var = kann_size_var(ann);
-	r = (float*)calloc(n_var, sizeof(float));
+	if (N <= 0 || N > ML_TASK_LIMIT || d->n < mini_size || mini_size <= 0 || d->ulen <= 0) {
+		printf("FATAL: invalid cfg N=%d d->n=%d mini=%d ulen=%d\n",
+			N, d->n, mini_size, d->ulen);
+		return 0.0;
+	}
+
 	x = (float**)malloc(d->ulen * sizeof(float*));
 	y = (float**)malloc(d->ulen * sizeof(float*));
+	if (!x || !y) {
+		printf("FATAL: malloc x/y fail\n");
+		free(x); free(y);
+		return 0.0;
+	}
 	for (j = 0; j < d->ulen; ++j) {
 		x[j] = (float*)calloc(mini_size * N * d->n_in, sizeof(float));
 		y[j] = (float*)calloc(mini_size * N * 2, sizeof(float));
+		if (!x[j] || !y[j]) {
+			printf("FATAL: calloc x/y[%d] fail\n", j);
+			for (int m = 0; m <= j; ++m) { free(x[m]); free(y[m]); }
+			free(x); free(y);
+			return 0.0;
+		}
 	}
+
 	shuf = (int*)calloc(d->n, sizeof(int));
+	if (!shuf) { printf("FATAL: calloc shuf fail\n"); return 0.0; }
 	kann_shuffle(d->n, shuf);
 
 	ua = kann_unroll(ann, d->ulen);
+	if (!ua) { printf("FATAL: kann_unroll fail\n"); return 0.0; }
+
+	int n_var_ua = kann_size_var(ua);
+	r = (float*)calloc(n_var_ua, sizeof(float));
+	if (!r) { printf("FATAL: calloc r fail\n"); return 0.0; }
+
 	kann_set_batch_size(ua, mini_size * N);
 	kann_mt(ua, n_threads, mini_size * N);
 	kann_feed_bind(ua, KANN_F_IN, 0, x);
 	kann_feed_bind(ua, KANN_F_TRUTH, 0, y);
 	kann_switch(ua, 1);
 
-	printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
-
-	/* [MOD] 新增：一次性定位 cost 节点索引，替代训练循环里硬编码的 kann_cost(ua, 0, 1) */
 	int i_cost = kann_find(ua, KANN_F_COST, 0);
 	if (i_cost < 0) i_cost = kann_find(ua, KANN_F_COST, -1);
 
-	if (d->n < mini_size) { printf("FATAL: n_samples<mini_size\n"); return 0.0; }
+	printf("CONF: N=%d ulen=%d n_in=%d mini=%d d->n=%d n_var_ann=%d n_var_ua=%d i_cost=%d\n",
+		N, d->ulen, d->n_in, mini_size, d->n,
+		kann_size_var(ann), n_var_ua, i_cost);
 
-	printf("CONF: N=%d ulen=%d n_in=%d mini=%d n_samples=%d n_var_ann=%d\n",
-		N, d->ulen, d->n_in, mini_size, d->n, kann_size_var(ann));
+	if (i_cost < 0) {
+		printf("FATAL: no cost node\n");
+		return 0.0;
+	}
 
 	for (epoch = 0; epoch < max_epoch; ++epoch) {
-		if (i_cost < 0) { printf("FATAL: no cost node\n"); return 0.0; }
-
 		kann_shuffle(d->n, shuf);
+
 		double cost = 0.0;
 		long long trained_total = 0, tot_base = 0, n_cerr = 0;
+
 		for (j = 0; j <= d->n - mini_size; j += mini_size) {
+			/* 临时检查 */
+			for (int idx = 0; idx < TASK_DISPATCH_SAMPLE * SLIDE_SIZE * N * d->n_in; ++idx) {
+				float v = d->x[idx];
+				if (!(v == v) || v > 1e6f || v < -1e6f) {
+					printf("BAD X at %d: %f\n", idx, v);
+					break;
+				}
+			}
+
 			int i, b, k;
 
-			/* [MOD] 每个时间步填 x；y 先清零，只在最后一个时间步给标签 */
 			for (b = 0; b < mini_size; ++b) {
 				int s = shuf[j + b];
 				for (int n = 0; n < N; ++n) {
-					/* 提前算一次 label，每个时间步都一样 */
 					int label = (d->y[(s * N + n) * 2 + 1] > 0.5f) ? 1 : 0;
 					int base_y = (b * N + n) * 2;
 
@@ -347,7 +380,6 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 							x[k][(b * N + n) * d->n_in + i] =
 								d->x[((s * SLIDE_SIZE + k) * N + n) * d->n_in + i];
 						}
-						/* 每个时间步都填完整 one-hot，避免残留 */
 						y[k][base_y + label] = 1.0f;
 						y[k][base_y + (1 - label)] = 0.0f;
 					}
@@ -355,71 +387,56 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 			}
 
 			int n_total = 0;
-
-			/* [MOD] 用定位到的 i_cost，替代硬编码 0 */
 			float c = kann_cost(ua, i_cost, 1);
 			int n_err = kann_class_error(ua, &n_total);
 
-			if (epoch == 0 && j == 0) {
-				printf("c=%lf n_err=%d n_total=%d y0=%f y1=%f\n",c, n_err, n_total, y[0][0], y[0][1]);
+			if (!(c == c) || c > 1e6f) {
+				printf("BAD COST: epoch=%d j=%d c=%f\n", epoch, j, c);
+				/* 可 break/return，避免继续用坏权重 */
+				break;
 			}
 
 			cost += c * mini_size * N;
 			n_cerr += n_err;
 			tot_base += n_total;
-
-			//if (epoch == 0 && j == 0) printf("before RMSprop n_var=%d\n", n_var);
-			kann_RMSprop(n_var, lr, 0, 0.9f, ua->g, ua->x, r);
-			//if (epoch == 0 && j == 0) printf("after RMSprop\n");
-
 			trained_total += mini_size * N;
 
-			if (epoch == 0 && j == 0) {
-				if (i_cost < 0) {
-					printf("FATAL: no cost node found\n");
-					break;
-				}
-				//printf("find label 0  -> %d\n", kann_find(ua, KANN_F_COST, 0));
-				//printf("find label -1 -> %d\n", kann_find(ua, KANN_F_COST, -1));
-				//printf("y[ulen-1][0..3] = %f %f %f %f\n",y[d->ulen - 1][0], y[d->ulen - 1][1],y[d->ulen - 1][2], y[d->ulen - 1][3]);
+			kann_RMSprop(n_var_ua, lr, 0, 0.9f, ua->g, ua->x, r);
 
-				printf("c=%lf n_err=%d n_total=%d y0=%.1f,%.1f y1=%.1f,%.1f ylast=%.1f,%.1f\n",
+			if (epoch == 0 && j == 0) {
+				printf("DBG: c=%lf n_err=%d n_total=%d y0=(%.1f,%.1f) ylast=(%.1f,%.1f)\n",
 					c, n_err, n_total,
 					y[0][0], y[0][1],
-					y[1][0], y[1][1],
 					y[d->ulen - 1][0], y[d->ulen - 1][1]);
 			}
 		}
 
-		if (i_cost < 0) {
-			printf("FATAL: no cost node found\n");
-			// 清理后返回
-			return 0.0;
-		}
-
-		/* [MOD] 新增：tot_base 为 0 时跳过 rate 计算，避免除零产生 nan 导致训练永不完成 */
 		if (tot_base <= 0) {
-			printf("epoch: %d; tot_base=0, skip rate update\n", epoch + 1);
+			printf("epoch: %d; tot_base=0, skip rate update (N=%d ulen=%d mini=%d d->n=%d i_cost=%d)\n",
+				epoch + 1, N, d->ulen, mini_size, d->n, i_cost);
 			rate = 100.0f;
 			continue;
 		}
+
 		double epoch_cost = trained_total ? cost / trained_total : 1e30;
-		if (epoch_cost < best_cost) 
-		{ 
-			best_cost = epoch_cost;
+		if (epoch_cost < best_cost) {
+			best_cost = (float)epoch_cost;
 			if (fn) kann_save(fn, ann);
 		}
 
 		rate = 100.0f * n_cerr / tot_base;
-		printf("epoch: %d; cost: %lf (class error: %lf%%)\n",epoch + 1, tot_base ? cost / trained_total : 0.0, rate);
-
-		//printf("epoch %d, cost=%lf, n_err=%d, n_total=%d\n", epoch, c, n_err, n_total);
+		printf("epoch: %d; cost: %lf (class error: %lf%%)\n",
+			epoch + 1, trained_total ? cost / trained_total : 0.0, rate);
 	}
 
 	for (j = 0; j < d->ulen; ++j) {
-		free(y[j]); free(x[j]);
+		free(y[j]);
+		free(x[j]);
 	}
-	free(y); free(x); free(r); free(shuf);
+	free(y);
+	free(x);
+	free(r);
+	free(shuf);
 
 	return rate;
 }
@@ -477,7 +494,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		__sleep_delay(0);
 	}
 
-	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 20, norm = 1, n_threads = 1;
+	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 15, norm = 1, n_threads = 1;
 	float lr = 0.001f, dropout = 0.1f;
 
 	char* fn_in = 0, *fn_out = 0;

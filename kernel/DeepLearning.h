@@ -9,7 +9,7 @@
 
 #define		TASK_DISPATCH_ERROR_RATE	(15.0)
 
-#define		SLIDE_SIZE					16
+#define		SLIDE_SIZE					8
 
 #define		TASK_STEP_BYTES				(g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
 
