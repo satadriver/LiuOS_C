@@ -296,7 +296,11 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 	int epoch, j, * shuf = 0;
 	kann_t* ua = 0;
 
+#ifdef  RNN_NO_PADDING
 	int N = g_rnn_task_count;
+#else
+	int N = ML_TASK_LIMIT;
+#endif
 
 	if (N <= 0 || N > ML_TASK_LIMIT || d->n < mini_size || mini_size <= 0 || d->ulen <= 0) {
 		printf("FATAL: invalid cfg N=%d d->n=%d mini=%d ulen=%d\n",
@@ -462,6 +466,12 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 
 	g_rnn_task_count = GetMaxProcessNum(&g_rnn_sample_cpu);
 
+#ifdef  RNN_NO_PADDING
+	int N = g_rnn_task_count;
+#else
+	int N = ML_TASK_LIMIT;
+#endif
+
 	/* [MOD] 原 step 用 sizeof(int)，与采集端 sizeof(float) 不一致；改用统一宏 */
 	int step = TASK_STEP_BYTES;
 
@@ -511,29 +521,28 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	d->n_in = inSize;
 	d->n = n_samples;
 	d->ulen = SLIDE_SIZE;
-	d->x = (float*)malloc(sizeof(float) * n_samples * SLIDE_SIZE * g_rnn_task_count * inSize);
-	d->y = (float*)malloc(sizeof(float) * n_samples * g_rnn_task_count * 2);
+	d->x = (float*)malloc(sizeof(float) * n_samples * SLIDE_SIZE * N * inSize);
+	d->y = (float*)malloc(sizeof(float) * n_samples * N * 2);
 
 	for (i = 0; i < n_samples; ++i) {
 		for (int k = 0; k < SLIDE_SIZE; ++k) {
 			char* base = (char*)g_dl_data + (i + k) * step;
-			for (int b = 0; b < g_rnn_task_count; ++b) {
-				memcpy(&d->x[((i * SLIDE_SIZE + k) * g_rnn_task_count + b) * inSize],
+			for (int b = 0; b < N; ++b) {
+				memcpy(&d->x[((i * SLIDE_SIZE + k) * N + b) * inSize],
 					base + b * sizeof(TaskSwitchSample),
 					inSize * sizeof(float));
 			}
 		}
 
-		/* [MOD] 标签偏移原用 g_rnn_task_count * sizeof(TaskSwitchSample)，
+		/* [MOD] 标签偏移原用 N * sizeof(TaskSwitchSample)，
 		* 与 step 里 result 的偏移一致；保持即可，但建议用宏描述 */
-		char* label_base = (char*)g_dl_data + (i + SLIDE_SIZE) * step
-			+ g_rnn_task_count * sizeof(TaskSwitchSample);
+		char* label_base = (char*)g_dl_data + (i + SLIDE_SIZE) * step+ N * sizeof(TaskSwitchSample);
 		int* results = (int*)label_base;
 		int local_result = (int)results[0];
 		/* KANN_C_CEM 是 softmax + 交叉熵，要求 2 类 one-hot。
 		* 这里 [0,1] 表示被调度（b == local_result），与 rnn_train 里 label 构造一致 */
-		for (int b = 0; b < g_rnn_task_count; ++b) {
-			int idx = (i * g_rnn_task_count + b) * 2;
+		for (int b = 0; b < N; ++b) {
+			int idx = (i * N + b) * 2;
 			d->y[idx] = (b == local_result) ? 0.0f : 1.0f;
 			d->y[idx + 1] = (b == local_result) ? 1.0f : 0.0f;
 		}
@@ -572,6 +581,9 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	}
 	return 0;
 }
+
+
+
 
 
 

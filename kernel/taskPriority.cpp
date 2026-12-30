@@ -339,6 +339,7 @@ PROCESS_INFO* PrioritySchedule(int sleep) {
 #endif
 		}
 		tpp_buf.result = -1;
+		tpp_buf.realN = count;
 
 		int target_id = -1;
 		int target_idx = -1;
@@ -754,6 +755,7 @@ LPPROCESS_INFO PredictNextTask() {
 		int target_id = -1;
 		TaskPredictParam tp;
 		tp.result = -1;
+		tp.realN = count;
 
 		int num = (count >= ML_TASK_LIMIT ? ML_TASK_LIMIT : count);
 		for (int i = 0; i < num; i++) {

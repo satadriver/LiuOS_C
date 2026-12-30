@@ -187,12 +187,18 @@ static int     g_infer_xbuf_n = 0;    /* 当前 xbuf 按 N 分配 */
 
 /* 若头文件未声明 kad_eval_at，保留下面一行 */
 
+
+
+
 int TaskSchedulePredictRNNInit(void)
 {
 	if (!g_dl_ann) return -1;
 	if (g_dl_infer) { kann_delete(g_dl_infer); g_dl_infer = 0; }
-
+#ifdef  RNN_NO_PADDING
 	int N = g_rnn_task_count;
+#else
+	int N = ML_TASK_LIMIT;
+#endif
 	if (N <= 0 || N > ML_TASK_LIMIT) return -1;
 
 	g_dl_infer = kann_unroll(g_dl_ann, SLIDE_SIZE);
@@ -246,6 +252,7 @@ int TaskSchedulePredictRNNInit(void)
 
 
 
+
 int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 {
 	if (g_dl_train_complete == 0 || g_dl_infer == 0)
@@ -253,8 +260,12 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 
 	if (win == 0 || win->n_steps <= 0 || win->n_steps > SLIDE_SIZE)
 		return -1;
-
-	const int N = g_rnn_task_count;
+#ifdef  RNN_NO_PADDING
+	int N = g_rnn_task_count;
+#else
+	int N = ML_TASK_LIMIT;
+#endif
+	
 	if (N <= 0 || N > ML_TASK_LIMIT) return -1;
 	if (g_infer_xbuf_n != N) return -1;
 	if (g_dl_infer_out < 0) return -1;
@@ -322,15 +333,6 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 				num = n;
 			}
 		}
-		/*
-		for (int n = 0; n < N; ++n) {
-			float p = prob[n * 2 + 1];
-			if (p > best) {
-				best = p;
-				num = n;
-			}
-		}
-*/
 	}
 
 	__leaveSpinlock(&g_dl_lock);
@@ -370,10 +372,10 @@ int TaskSchedulePredictRNN(TaskPredictParam* tp)
 	return ret;
 }
 
-
-int CollectRNNSample(TaskPredictParam* tp,int count)
+#ifdef  RNN_NO_PADDING
+int CollectRNNSample(TaskPredictParam* tp, int count)
 {
-	if (g_dl_task_total < ML_TASK_LIMIT )
+	if (g_dl_task_total < ML_TASK_LIMIT)
 		return 0;
 
 	int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
@@ -382,26 +384,24 @@ int CollectRNNSample(TaskPredictParam* tp,int count)
 	}
 	__enterSpinlock(&g_dl_lock);
 
-	if (g_rnn_sample_cpu == id) {
+	if (g_dl_data != 0 && g_dl_data_cnt < TASK_DISPATCH_SAMPLE) {
 
-		if (g_dl_data != 0 && g_dl_data_cnt < TASK_DISPATCH_SAMPLE) {
+		// 每个时间步的大小 = g_rnn_task_count 个 TaskSwitchSample + 1 个 int
+		int size = g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(float);
 
-			// 每个时间步的大小 = g_rnn_task_count 个 TaskSwitchSample + 1 个 int
-			int size = g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(float);
+		// 定位到第 g_dl_data_cnt 个时间步
+		char* buf = (char*)g_dl_data + g_dl_data_cnt * size;
 
-			// 定位到第 g_dl_data_cnt 个时间步
-			char* buf = (char*)g_dl_data + g_dl_data_cnt * size;
+		// 拷贝 g_rnn_task_count 个 TaskSwitchSample
+		__memcpy(buf, (char*)tp->task, g_rnn_task_count * sizeof(TaskSwitchSample));
 
-			// 拷贝 g_rnn_task_count 个 TaskSwitchSample
-			__memcpy(buf, (char*)tp->task, g_rnn_task_count * sizeof(TaskSwitchSample));
+		// 拷贝 result
+		__memcpy(buf + g_rnn_task_count * sizeof(TaskSwitchSample), (char*)&tp->result, sizeof(int));
 
-			// 拷贝 result
-			__memcpy(buf + g_rnn_task_count * sizeof(TaskSwitchSample), (char*)&tp->result, sizeof(int));
-
-			// 时间步计数 +1
-			g_dl_data_cnt += 1;
-		}
+		// 时间步计数 +1
+		g_dl_data_cnt += 1;
 	}
+
 	__leaveSpinlock(&g_dl_lock);
 
 	DWORD pos = (gVideoHeight - GRAPHCHAR_HEIGHT * 2) * gVideoWidth * gBytesPerPixel + (gVideoWidth / 2) * gBytesPerPixel;
@@ -416,10 +416,55 @@ int CollectRNNSample(TaskPredictParam* tp,int count)
 	pos = (gVideoHeight - GRAPHCHAR_HEIGHT * 3) * gVideoWidth * gBytesPerPixel;
 	__sprintf(szout, (char*)"alloc:%lf,mem:%lf,auth:%lf,delta:%lf,priority:%lf,cpu:%lf,rate:%lf,sleep:%lf,user:%lf,window:%lf,delay:%lf                ",
 		tp->task[seq].alloc, tp->task[seq].mem, tp->task[seq].authority, tp->task[seq].delta, tp->task[seq].priority,
-		tp->task[seq].cpurate, tp->task[seq].tickrate, tp->task[seq].sleep, tp->task[seq].user, tp->task[seq].window, 
+		tp->task[seq].cpurate, tp->task[seq].tickrate, tp->task[seq].sleep, tp->task[seq].user, tp->task[seq].window,
 		tp->task[seq].delay);
 	__drawGraphChar((char*)szout, 0, pos, TASKBARCOLOR);
 	return g_dl_data_cnt;
 }
+#else
+int CollectRNNSample(TaskPredictParam* tp, int count)
+{
+	if (g_dl_task_total < ML_TASK_LIMIT)
+		return 0;
+
+	int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
+
+	__enterSpinlock(&g_dl_lock);
+
+	if (g_dl_data != 0 && g_dl_data_cnt < TASK_DISPATCH_SAMPLE) {
+
+		int size = sizeof(TaskPredictParam);
+
+		// 定位到第 g_dl_data_cnt 个时间步
+		char* buf = (char*)g_dl_data + g_dl_data_cnt * size;
+
+		// 拷贝 g_rnn_task_count 个 TaskSwitchSample
+		__memcpy(buf, (char*)tp, sizeof(TaskPredictParam));
+
+		// 时间步计数 +1
+		g_dl_data_cnt += 1;
+	}
+
+	__leaveSpinlock(&g_dl_lock);
+
+	DWORD pos = (gVideoHeight - GRAPHCHAR_HEIGHT * 2) * gVideoWidth * gBytesPerPixel + (gVideoWidth / 2) * gBytesPerPixel;
+
+	char szout[256];
+	__sprintf(szout, (char*)"rnn sample total:%x ", g_dl_data_cnt);
+	__drawGraphChar((char*)szout, 0, pos, TASKBARCOLOR);
+
+	int seq = __krdtsc() % count;
+	seq = tp->result;
+
+	pos = (gVideoHeight - GRAPHCHAR_HEIGHT * 3) * gVideoWidth * gBytesPerPixel;
+	__sprintf(szout, (char*)"alloc:%lf,mem:%lf,auth:%lf,delta:%lf,priority:%lf,cpu:%lf,rate:%lf,sleep:%lf,user:%lf,window:%lf,delay:%lf                ",
+		tp->task[seq].alloc, tp->task[seq].mem, tp->task[seq].authority, tp->task[seq].delta, tp->task[seq].priority,
+		tp->task[seq].cpurate, tp->task[seq].tickrate, tp->task[seq].sleep, tp->task[seq].user, tp->task[seq].window,
+		tp->task[seq].delay);
+	__drawGraphChar((char*)szout, 0, pos, TASKBARCOLOR);
+	return g_dl_data_cnt;
+}
+#endif
+
 
 

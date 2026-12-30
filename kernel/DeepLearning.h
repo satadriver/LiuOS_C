@@ -11,9 +11,13 @@
 
 #define		SLIDE_SIZE					8
 
+//#define		RNN_NO_PADDING
+
+#ifdef RNN_NO_PADDING
 #define		TASK_STEP_BYTES				(g_rnn_task_count * sizeof(TaskSwitchSample) + sizeof(int))
-
-
+#else
+#define		TASK_STEP_BYTES				sizeof(TaskPredictParam)
+#endif
 
 #pragma pack(1)
 
@@ -31,11 +35,18 @@ struct TaskSwitchSample {
 	float delay;
 };
 
+#ifdef  RNN_NO_PADDING
 struct TaskPredictParam {
 	TaskSwitchSample task[ML_TASK_LIMIT];
 	int result;
 };
-
+#else
+struct TaskPredictParam {
+	TaskSwitchSample task[ML_TASK_LIMIT];
+	int result;
+	int realN;
+};
+#endif
 
 typedef struct {
 	int n_in;
