@@ -42,6 +42,8 @@ int g_apic_interrupt_eoi = 0;
 
 unsigned long long g_td_tickcost = 0;
 
+unsigned long long g_td_mix_tickcost = 0;
+
 unsigned long long g_td_pre_tickcost = 0;
 
 unsigned long long g_td_cache_tickcost = 0;
@@ -786,12 +788,18 @@ extern "C" void __declspec(naked) LVTTimerIntHandler(LIGHT_ENVIRONMENT* stack) {
 		if (g_tp_cache_enable) {
 			g_td_cache_tickcost = (g_td_cache_tickcost + tick2 - tick1) / 2;
 		}
-		else if( g_dl_train_complete == 0 || g_dl_rate == 0.0 || g_dl_rate > TASK_DISPATCH_ERROR_RATE)
+		else if (g_td_mix_enable) {
+			g_td_mix_tickcost = (g_td_mix_tickcost + tick2 - tick1) / 2;
+		}
+		else if( g_dl_train_complete == 0 || g_dl_rate >= TASK_DISPATCH_ERROR_RATE)
 		{ 
 			g_td_tickcost = (g_td_tickcost + tick2 - tick1) / 2;
-		}else
+		}else if(g_dl_train_complete && g_dl_rate < TASK_DISPATCH_ERROR_RATE)
 		{
 			g_td_pre_tickcost = (g_td_pre_tickcost + tick2 - tick1) / 2;
+		}
+		else {
+
 		}
 
 		*(DWORD*)(LOCAL_APIC_BASE + 0xB0) = 0;

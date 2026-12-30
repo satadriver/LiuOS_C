@@ -138,7 +138,7 @@ int IpiResponse(int id);
 extern "C" __declspec(dllexport) int g_cpu_total;
 extern "C" __declspec(dllexport) int g_cpu_id[256];
 extern "C" __declspec(dllexport) unsigned long long g_td_tickcost ;
-
+extern "C" __declspec(dllexport) unsigned long long g_td_mix_tickcost;
 extern "C" __declspec(dllexport) unsigned long long g_td_pre_tickcost ;
 
 extern "C" __declspec(dllexport) unsigned long long g_td_cache_tickcost ;
@@ -166,7 +166,7 @@ extern "C" __declspec(dllexport)  unsigned long long ApicTimerFreq();
 extern "C" __declspec(dllimport) int g_cpu_total;
 extern "C" __declspec(dllimport) int g_cpu_id[256];
 extern "C" __declspec(dllimport) unsigned long long g_td_tickcost;
-
+extern "C" __declspec(dllimport) unsigned long long g_td_mix_tickcost;
 extern "C" __declspec(dllimport) unsigned long long g_td_pre_tickcost;
 
 extern "C" __declspec(dllimport) unsigned long long g_td_cache_tickcost;

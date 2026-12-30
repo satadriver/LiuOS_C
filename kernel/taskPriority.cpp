@@ -469,14 +469,17 @@ PROCESS_INFO* PrioritySchedule(int sleep) {
 		}
 
 		if (g_dl_train_complete == 0  ) { 
-			if (sleep || (count >= ML_TASK_LIMIT / g_cpu_total  && g_task_pre_total % TASK_SAMPLE_FRACTOR == 0) )
-			{
+
 #ifdef MODEL_TYPE_RNN
+			if (  (g_task_pre_total &( SLIDE_SIZE - 1)) % (TASK_SAMPLE_FRACTOR* SLIDE_SIZE) == 0) {
 				CollectRNNSample(&tpp_buf, count);
-#else
-				CollectDlSample(&tpp_buf, count);
-#endif			
 			}
+#else
+			if (sleep || (count >= ML_TASK_LIMIT / g_cpu_total && g_task_pre_total % TASK_SAMPLE_FRACTOR == 0))
+			{
+				CollectDlSample(&tpp_buf, count);
+			}
+#endif			
 			g_task_train_hit++;
 		}
 		else {
@@ -957,8 +960,7 @@ LPPROCESS_INFO PredictNextTask() {
 
 int PrefetchTaskCache() {
 
-	if (g_tp_cache_enable == 0|| g_dl_train_complete == 0 ||
-		g_dl_rate == 0.0 || g_dl_rate >= TASK_DISPATCH_ERROR_RATE) {
+	if (g_tp_cache_enable == 0|| g_dl_train_complete == 0 || g_dl_rate >= TASK_DISPATCH_ERROR_RATE) {
 		return 0;
 	}
 	int total = 0;

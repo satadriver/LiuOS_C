@@ -139,7 +139,7 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 	__enterSpinlock(&g_dl_lock);
 
 	g_dl_train_complete = 0;
-	g_dl_rate = 0.0;
+	g_dl_rate = 100.0;
 
 	if (g_dl_ann) {
 		free(g_dl_ann);
@@ -414,8 +414,9 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 		if (tot_base <= 0) {
 			printf("epoch: %d; tot_base=0, skip rate update (N=%d ulen=%d mini=%d d->n=%d i_cost=%d)\n",
 				epoch + 1, N, d->ulen, mini_size, d->n, i_cost);
-			rate = 100.0f;
-			continue;
+			//rate = 100.0f;
+			//continue;
+			break;
 		}
 
 		double epoch_cost = trained_total ? cost / trained_total : 1e30;
@@ -467,7 +468,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	__enterSpinlock(&g_dl_lock);
 
 	g_dl_train_complete = 0;
-	g_dl_rate = 0.0;
+	g_dl_rate = 100.0;
 
 	if (g_dl_ann) {
 		kann_delete(g_dl_ann);
@@ -495,7 +496,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	}
 
 	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 15, norm = 1, n_threads = 1;
-	float lr = 0.001f, dropout = 0.1f;
+	float lr = 0.0001f, dropout = 0.1f;
 
 	char* fn_in = 0, *fn_out = 0;
 
@@ -608,7 +609,7 @@ DEFINE_TEST_THREAD(15)
 #define DEFINE_TEST_PROCESS_SLEEP(N) \
     extern "C" __declspec(dllexport) void TestProcess_sleep_##N() { \
 		printf("TestProcess_sleep_%d entry\r\n",N);\
-        while( (g_dl_train_complete == 0 && g_dl_rate == 0.0) || g_dl_proc_test_tag ){\
+        while( (g_dl_train_complete == 0 ) || g_dl_proc_test_tag ){\
 			__sleep(0);\
 		} \
     }
@@ -618,7 +619,7 @@ DEFINE_TEST_THREAD(15)
 #define DEFINE_TEST_PROCESS_WORK(N) \
     extern "C" __declspec(dllexport) void TestProcess_work_##N() { \
 		printf("TestProcess_work_%d entry\r\n",N);\
-        while( (g_dl_train_complete == 0 && g_dl_rate == 0.0)||g_dl_proc_test_tag  )\
+        while( (g_dl_train_complete == 0 )||g_dl_proc_test_tag  )\
 		{\
 			char data[1024]; \
 			__memset(data,0,1024); \

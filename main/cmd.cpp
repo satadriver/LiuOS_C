@@ -335,9 +335,8 @@ extern "C" __declspec(dllexport) int __cmd(char* cmd, WINDOWCLASS* window, char*
 	}
 	else if (__strcmp(params[0], "tdcost") == 0)
 	{
-		//double rate = (double)g_td_tickcost / (double)g_tick_persec;
-		__sprintf(szout, "TSC/s:%I64x,task schedule cost:%I64x,task predict cost:%i64x,task cache cost:%i64x,task reasoning cost:%i64x\r\n", 
-			g_tick_persec, g_td_tickcost, g_td_pre_tickcost, g_td_cache_tickcost, g_task_reason_cost);
+		__sprintf(szout, "TSC/s:%I64x,schedule cost:%I64x,predict cost:%i64x,cache cost:%i64x,mix cost:%i64x, reasoning cost:%i64x\r\n", 
+			g_tick_persec, g_td_tickcost, g_td_pre_tickcost, g_td_cache_tickcost, g_td_mix_tickcost, g_task_reason_cost);
 		ret = __drawWindowChars((char*)&szout, CONSOLE_FONT_COLOR, window);
 	}
 	else if (__strcmp(params[0], "sleep") == 0)

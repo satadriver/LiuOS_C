@@ -95,7 +95,7 @@ int g_dl_data_cnt = 0;
 
 kann_t* g_dl_ann = 0;
 
-double g_dl_rate = 0.0;
+double g_dl_rate = 100.0;
 
 int g_dl_task_total = 0;
 
@@ -137,7 +137,7 @@ int CollectDlSample(TaskPredictParam * tp,int count)
 }
 
 int IsTrainingComplete() {
-	if (g_dl_train_complete == 0 || g_dl_rate == 0.0 || g_dl_rate > TASK_DISPATCH_ERROR_RATE) {
+	if (g_dl_train_complete == 0 || g_dl_rate >= TASK_DISPATCH_ERROR_RATE) {
 		return 0;
 	}
 	return 1;
@@ -151,7 +151,7 @@ int TaskSchedulePredictMLP(TaskPredictParam* tp) {
 	unsigned long long tick1 = __krdtsc();
 	//int inSize = sizeof(TaskPredictParam) / sizeof(float) - 1;
 	//int n_samples = TASK_DISPATCH_SAMPLE;
-	if (g_dl_train_complete == 0 || g_dl_rate == 0.0 || g_dl_rate > TASK_DISPATCH_ERROR_RATE) {
+	if (g_dl_train_complete == 0 || g_dl_rate >= TASK_DISPATCH_ERROR_RATE) {
 		return -1;
 	}
 	int outSize = ML_TASK_LIMIT;
@@ -250,8 +250,7 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 {
 	if (g_dl_train_complete == 0 || g_dl_infer == 0)
 		return -1;
-	if (g_dl_rate > TASK_DISPATCH_ERROR_RATE)
-		return -1;
+
 	if (win == 0 || win->n_steps <= 0 || win->n_steps > SLIDE_SIZE)
 		return -1;
 
@@ -383,13 +382,6 @@ int CollectRNNSample(TaskPredictParam* tp,int count)
 	}
 	__enterSpinlock(&g_dl_lock);
 
-	/*
-	int label = 0;
-	int offset = GetSamplePos(id,&label);
-	int cpucnt = *(int*)(CPU_TOTAL_ADDRESS);
-	int num = g_task_cpu_sample_num[id];	
-	int size = g_tasks_cpu_array[id] * sizeof(TaskSwitchSample) ;
-	*/
 	if (g_rnn_sample_cpu == id) {
 
 		if (g_dl_data != 0 && g_dl_data_cnt < TASK_DISPATCH_SAMPLE) {
@@ -408,12 +400,6 @@ int CollectRNNSample(TaskPredictParam* tp,int count)
 
 			// 时间步计数 +1
 			g_dl_data_cnt += 1;
-
-			//char* buf = (char*)g_dl_data + num * (g_task_total * sizeof(TaskSwitchSample) + cpucnt * sizeof(float)) + offset;
-			//buf = (char*)g_dl_data +num * (g_task_total * sizeof(TaskSwitchSample) + cpucnt * sizeof(float)) + g_task_total * sizeof(TaskSwitchSample) + label;
-			//__memcpy((char*)buf, (char*)&tp->result, sizeof(float));
-			//g_task_cpu_sample_num[id]++;
-			//g_dl_data_cnt += g_tasks_cpu_array[id];
 		}
 	}
 	__leaveSpinlock(&g_dl_lock);
