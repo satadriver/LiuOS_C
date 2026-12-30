@@ -553,8 +553,9 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		t = kann_layer_gru(t, n_h_neurons, rnn_flag);
 		t = kann_layer_dropout(t, dropout);
 	}
-	t->ext_label = 1;   /* 标记输出层，供推理定位 */
-	g_dl_ann = kann_new(kann_layer_cost(t, 2, KANN_C_CEM), 0);
+	kad_node_t* out = kann_layer_dense(t, 2);
+	out->ext_label = 1;
+	g_dl_ann = kann_new(kann_layer_cost(out, 2, KANN_C_CEM), 0);
 
 	double rate = rnn_train(g_dl_ann, d, lr, mini_size, max_epoch, fn_out, n_threads);
 

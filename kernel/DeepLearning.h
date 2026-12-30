@@ -5,11 +5,11 @@
 
 #define		TASK_DISPATCH_SAMPLE		(0x400)
 
-#define		ML_TASK_LIMIT				64
+#define		ML_TASK_LIMIT				32
 
 #define		TASK_DISPATCH_ERROR_RATE	(15.0)
 
-#define		SLIDE_SIZE					8
+#define		SLIDE_SIZE					4
 
 //#define		RNN_NO_PADDING
 
