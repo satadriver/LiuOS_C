@@ -109,7 +109,6 @@ int CollectDlSample(TaskPredictParam * tp,int count)
 	__enterSpinlock(&g_dl_lock);
 
 	if (g_dl_data != 0 && g_dl_data_cnt < TASK_DISPATCH_SAMPLE) {
-
 		__memcpy((char*)&g_dl_data[g_dl_data_cnt], (char*)tp,sizeof(TaskPredictParam));
 		g_dl_data_cnt++;
 	}
@@ -149,21 +148,22 @@ int TaskSchedulePredictMLP(TaskPredictParam* tp) {
 	//printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
 	
 	unsigned long long tick1 = __krdtsc();
-	//int inSize = sizeof(TaskPredictParam) / sizeof(float) - 1;
-	//int n_samples = TASK_DISPATCH_SAMPLE;
+
 	if (g_dl_train_complete == 0 || g_dl_rate >= TASK_DISPATCH_ERROR_RATE) {
 		return -1;
 	}
 	int outSize = ML_TASK_LIMIT;
+	int realN = tp->realN;
+	if (realN <= 0 || realN > outSize) realN = outSize;
 	
 	__enterSpinlock(&g_dl_lock);
 
 	const float* y1 = kann_apply1(g_dl_ann, (float*)tp);
 
-	float max = -1.0;
+	float max = -1e30f;		//why not be -1?
 	int num = -1;
-	for (int j = 0; j < outSize; j++) {
-		if (y1[j] >= max) {
+	for (int j = 0; j < realN; j++) {
+		if (y1[j] > max) {
 			max = y1[j];
 			num = j;
 		}
@@ -183,9 +183,8 @@ static kann_t* g_dl_infer = 0;        /* 推理专用 unroll 图，batch = N */
 static int     g_dl_infer_out = -1;   /* 输出节点（cost 前的 softmax）索引 */
 
 static float* g_infer_xbuf[SLIDE_SIZE] = { 0 };
-static int     g_infer_xbuf_n = 0;    /* 当前 xbuf 按 N 分配 */
+static int    g_infer_xbuf_n = 0;    /* 当前 xbuf 按 N 分配 */
 
-/* 若头文件未声明 kad_eval_at，保留下面一行 */
 
 
 
@@ -257,10 +256,8 @@ int TaskSchedulePredictRNNInit(void)
 
 
 
-
 int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 {
-
 	if (g_dl_train_complete == 0 || g_dl_infer == 0) return -1;
 	if (win == 0 || win->n_steps <= 0 || win->n_steps > SLIDE_SIZE) return -1;
 
@@ -276,7 +273,12 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 	const int inSize = (int)(sizeof(TaskSwitchSample) / sizeof(float));
 	const int ulen = SLIDE_SIZE;
 
+	/* 最新一步真实任务数，用于最终 argmax */
+#ifdef RNN_NO_PADDING
+	int realN = N;
+#else
 	int realN = win->steps[win->n_steps - 1].realN;
+#endif
 	if (realN <= 0 || realN > N) return -1;
 
 	int offset = ulen - win->n_steps;
@@ -285,13 +287,24 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 		if (src < 0) src = 0;
 		if (src >= win->n_steps) src = win->n_steps - 1;
 
+		/* 该时间步自己的真实任务数 */
+#ifdef RNN_NO_PADDING
+		int step_realN = N;
+#else
+		int step_realN = win->steps[src].realN;
+		if (step_realN <= 0 || step_realN > N) step_realN = N;
+#endif
+
 		float* dst = g_infer_xbuf[k];
 		if (!dst) return -1;
+
 		for (int n = 0; n < N; ++n) {
-			if (n < realN)
-				memcpy(&dst[n * inSize], &win->steps[src].task[n], sizeof(TaskSwitchSample));
-			else
+			if (n < step_realN) {
+				memcpy(&dst[n * inSize],&win->steps[src].task[n],sizeof(TaskSwitchSample));
+			}
+			else {
 				memset(&dst[n * inSize], 0, inSize * sizeof(float));
+			}
 		}
 	}
 
@@ -310,7 +323,7 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 		if (!dbg_once) {
 			dbg_once = 1;
 			printf("prob[0..7]=%.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f\n",
-				prob[0], prob[1], prob[2], prob[3], prob[4], prob[5], prob[6], prob[7]);
+				prob[0], prob[1], prob[2], prob[3],prob[4], prob[5], prob[6], prob[7]);
 			printf("out_idx=%d n_d=%d d0=%d d1=%d d2=%d\n",
 				g_dl_infer_out, on->n_d,
 				on->n_d > 0 ? on->d[0] : -1,
@@ -318,10 +331,10 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 				on->n_d > 2 ? on->d[2] : -1);
 		}
 
-		/* TODO: 确认 on->n_d/on->d[] 后决定 base：
-		*   单步 [N][2]      -> base = prob
-		*   多步 [ulen][N][2] -> base = prob + (ulen-1)*N*2
-		*/
+		/* 确认输出布局后固定：
+		 * 若 [N][2]：base = prob
+		 * 若 [ulen][N][2]：base = prob + (ulen-1)*N*2
+		 */
 		const float* base = prob;
 
 		for (int n = 0; n < realN; ++n) {
@@ -333,6 +346,7 @@ int TaskSchedulePredictWindow(const TaskPredictWindow* win)
 	__leaveSpinlock(&g_dl_lock);
 	return (num >= 0) ? num : -1;
 }
+
 
 /* 单点封装：历史窗口维护 + 预测 */
 static TaskPredictParam g_hist[SLIDE_SIZE];
@@ -349,8 +363,7 @@ int TaskSchedulePredictRNN(TaskPredictParam* tp)
 		g_hist[g_hist_cnt++] = *tp;
 	}
 	else {
-		__memmove((char*)&g_hist[0], (char*)&g_hist[1],
-			sizeof(TaskPredictParam) * (SLIDE_SIZE - 1));
+		__memmove((char*)&g_hist[0], (char*)&g_hist[1],sizeof(TaskPredictParam) * (SLIDE_SIZE - 1));
 		g_hist[SLIDE_SIZE - 1] = *tp;
 	}
 	TaskPredictWindow win;
@@ -359,12 +372,12 @@ int TaskSchedulePredictRNN(TaskPredictParam* tp)
 
 	__leaveSpinlock(&g_dl_lock);
 
-	int ret = TaskSchedulePredictWindow(&win);
+	int seq = TaskSchedulePredictWindow(&win);
 
 	unsigned long long tick2 = __krdtsc();
 	g_task_reason_cost = (g_task_reason_cost + tick2 - tick1) / 2;
 
-	return ret;
+	return seq;
 }
 
 #ifdef  RNN_NO_PADDING
@@ -421,6 +434,8 @@ int CollectRNNSample(TaskPredictParam* tp, int count)
 {
 	if (g_dl_task_total < ML_TASK_LIMIT)
 		return 0;
+
+	if (tp->realN <= 0 || tp->realN > ML_TASK_LIMIT) return 0;
 
 	int id = *(DWORD*)(LOCAL_APIC_BASE + 0x20) >> 24;
 

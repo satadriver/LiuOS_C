@@ -142,11 +142,11 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 	g_dl_rate = 100.0;
 
 	if (g_dl_ann) {
-		free(g_dl_ann);
+		kann_delete(g_dl_ann);
 		g_dl_ann = 0;
 	}
 	if (g_dl_data) {
-		free(g_dl_data);
+		__kFree((unsigned long)g_dl_data);
 		g_dl_data = 0;
 	}
 	g_dl_data_cnt = 0;
@@ -179,7 +179,7 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 
 	int cnt = 0;
 	int i = 0;
-	int inSize = sizeof(TaskPredictParam) / sizeof(float) - 1;
+	int inSize = sizeof(TaskSwitchSample) * ML_TASK_LIMIT / sizeof(float) ;
 	int n_samples = TASK_DISPATCH_SAMPLE;
 	int outSize = ML_TASK_LIMIT;
 	float** x, ** y,  * x1;
@@ -192,49 +192,51 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 	//t = kad_relu(kann_layer_dense(t, 64));
 	//t = kad_relu(kann_layer_dense(t, 64));
 
-	//t = kann_layer_cost(t, 1, KANN_C_CEM); // output uses 1-hot encoding
+	//t = kann_layer_cost(t, 1, KANN_C_CEM);	// output uses 1-hot encoding
 	t = kann_layer_cost(t, outSize, KANN_C_CEM); // output uses 1-hot encoding
 
 	g_dl_ann = kann_new(t, 0);
 
-	// generate training data
+	int valid_n = 0;
 	x = (float**)calloc(n_samples, sizeof(float*));
 	y = (float**)calloc(n_samples, sizeof(float*));
+
 	for (i = 0; i < n_samples; ++i) {
 		int idx = g_dl_data[i].result;
-		if (idx == -1) {
-			printf("%s %d skip sample %d\r\n", __FUNCTION__, __LINE__, i);
+		if (idx < 0 || idx >= outSize) {
+			printf("%s %d skip sample %d (result=%d)\n", __FUNCTION__, __LINE__, i, idx);
 			continue;
 		}
-		x[i] = (float*)calloc(inSize, sizeof(float));
-		__memcpy((char*)x[i], (char*) & g_dl_data[i], sizeof(TaskPredictParam) - sizeof(float));
 
-		y[i] = (float*)calloc(outSize, sizeof(float));
-		for (int j = 0; j < outSize; j++) {
-			y[i][j] = 0.0;
-		}
-		y[i][idx] = 1.0;
+		x[valid_n] = (float*)calloc(inSize, sizeof(float));
+		__memcpy((char*)x[valid_n], (char*)&g_dl_data[i],sizeof(TaskSwitchSample) * ML_TASK_LIMIT);
+
+		y[valid_n] = (float*)calloc(outSize, sizeof(float));
+		for (int j = 0; j < outSize; j++) y[valid_n][j] = 0.0f;
+		y[valid_n][idx] = 1.0f;
+
+		valid_n++;
 	}
 
-	printf("%s %d start\r\n", __FUNCTION__, __LINE__);
-	// train
-	kann_train_fnn1(g_dl_ann, 0.001f, 64, 30, 10, 0.1f, n_samples, x, y);
-	//int n_var = kann_size_var(g_dl_ann);
-	//for (int v = 0; v < n_var; v++) {
-	//	g_dl_ann->x[v] *= 0.9999f;
-	//}
+	if (valid_n < 2) {
+		printf("FATAL: valid_n=%d too small\n", valid_n);
+		/* 清理并返回 */
+		return 0;
+	}
+
+	kann_train_fnn1(g_dl_ann, 0.001f, 64, 30, 10, 0.1f, valid_n, x, y);
 
 	printf("%s %d start\r\n", __FUNCTION__, __LINE__);
-	// predict
+
 	n_samples = TASK_DISPATCH_SAMPLE;
 	x1 = (float*)calloc(inSize, sizeof(float));
 	int n_err = 0;
 	for (i = 0; i < n_samples; ++i) {
-		__memcpy((char*)x1, (char*)&g_dl_data[i], sizeof(TaskPredictParam) - sizeof(float));
+		__memcpy((char*)x1, (char*)&g_dl_data[i], sizeof(TaskSwitchSample) * ML_TASK_LIMIT);
 
 		const float* y1 = kann_apply1(g_dl_ann, x1);
 
-		float max = -1.0;
+		float max = -1e30f;
 		int num = 0;
 		for (int j = 0; j < outSize; j++) {
 			if (y1[j] > max) {
@@ -245,8 +247,7 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 #ifdef _DEBUG
 		for (int j = 0; j < 16; j++) {
 			printf("%d y:%lf tick:%f user:%f window:%f delta:%f priority:%f max:%f result:%d num:%d\r\n",
-				j,y1[j],
-				g_ml_data[i].task[j].tick, g_ml_data[i].task[j].user, g_ml_data[i].task[j].window,
+				j,y1[j],g_ml_data[i].task[j].tick, g_ml_data[i].task[j].user, g_ml_data[i].task[j].window,
 				g_ml_data[i].task[j].delta, g_ml_data[i].task[j].priority,max, g_ml_data[i].result,num);
 		}
 #endif
@@ -261,18 +262,18 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 	DWORD trainTime = tick1 - tick2;
 
 	double error = 100.0 * n_err / n_samples;
-	printf("Task Prediction sample:%d, input dimension:%d, output dimension:%d, error rate: %lf%%, sample seconds:%d, train seconds:%d\r\n", 
+	printf("MLP sample:%d, input dimension:%d, output dimension:%d, error rate: %lf%%, sample seconds:%d, train seconds:%d\r\n", 
 		TASK_DISPATCH_SAMPLE, inSize,outSize,error, sampleTime,trainTime);
 	
-	//kann_delete(ann); // TODO: also to free x, y and x1
 	if (error< TASK_DISPATCH_ERROR_RATE) {
 		g_dl_train_complete = 1;
 		g_dl_rate = error;
 	}
 
+	kann_switch(g_dl_ann, 0);
+
 	while (1) {
 		//__sleep_delay(-1);
-
 		__sleep(0);
 	}
 	return 0;
@@ -283,8 +284,7 @@ extern "C" __declspec(dllexport) int DlMLPTraining(unsigned int retaddr, int tid
 
 
 
-double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
-	int max_epoch, const char* fn, int n_threads)
+double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epoch, const char* fn, int n_threads)
 {
 	printf("%s %d entry\r\n", __FUNCTION__, __LINE__);
 
@@ -303,8 +303,7 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 #endif
 
 	if (N <= 0 || N > ML_TASK_LIMIT || d->n < mini_size || mini_size <= 0 || d->ulen <= 0) {
-		printf("FATAL: invalid cfg N=%d d->n=%d mini=%d ulen=%d\n",
-			N, d->n, mini_size, d->ulen);
+		printf("FATAL: invalid cfg N=%d d->n=%d mini=%d ulen=%d\n",N, d->n, mini_size, d->ulen);
 		return 0.0;
 	}
 
@@ -316,7 +315,7 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 		return 0.0;
 	}
 	for (j = 0; j < d->ulen; ++j) {
-		x[j] = (float*)calloc(mini_size * N * d->n_in, sizeof(float));
+		x[j] = (float*)calloc(mini_size * N * d->n_in, sizeof(float));//how to use mini_size?
 		y[j] = (float*)calloc(mini_size * N * 2, sizeof(float));
 		if (!x[j] || !y[j]) {
 			printf("FATAL: calloc x/y[%d] fail\n", j);
@@ -347,12 +346,19 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 	if (i_cost < 0) i_cost = kann_find(ua, KANN_F_COST, -1);
 
 	printf("CONF: N=%d ulen=%d n_in=%d mini=%d d->n=%d n_var_ann=%d n_var_ua=%d i_cost=%d\n",
-		N, d->ulen, d->n_in, mini_size, d->n,
-		kann_size_var(ann), n_var_ua, i_cost);
+		N, d->ulen, d->n_in, mini_size, d->n,kann_size_var(ann), n_var_ua, i_cost);
 
 	if (i_cost < 0) {
 		printf("FATAL: no cost node\n");
 		return 0.0;
+	}
+
+	for (int idx = 0; idx < d->n * SLIDE_SIZE * N * d->n_in; ++idx) {
+		float v = d->x[idx];
+		if (!(v == v) || v > 1e6f || v < -1e6f) {
+			printf("BAD X at %d: %f\n", idx, v);
+			break;
+		}
 	}
 
 	for (epoch = 0; epoch < max_epoch; ++epoch) {
@@ -362,14 +368,6 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 		long long trained_total = 0, tot_base = 0, n_cerr = 0;
 
 		for (j = 0; j <= d->n - mini_size; j += mini_size) {
-			/* 临时检查 */
-			for (int idx = 0; idx < TASK_DISPATCH_SAMPLE * SLIDE_SIZE * N * d->n_in; ++idx) {
-				float v = d->x[idx];
-				if (!(v == v) || v > 1e6f || v < -1e6f) {
-					printf("BAD X at %d: %f\n", idx, v);
-					break;
-				}
-			}
 
 			int i, b, k;
 
@@ -381,8 +379,7 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 
 					for (k = 0; k < d->ulen; ++k) {
 						for (i = 0; i < d->n_in; ++i) {
-							x[k][(b * N + n) * d->n_in + i] =
-								d->x[((s * SLIDE_SIZE + k) * N + n) * d->n_in + i];
+							x[k][(b * N + n) * d->n_in + i] = d->x[((s * SLIDE_SIZE + k) * N + n) * d->n_in + i];
 						}
 						y[k][base_y + label] = 1.0f;
 						y[k][base_y + (1 - label)] = 0.0f;
@@ -396,7 +393,6 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 
 			if (!(c == c) || c > 1e6f) {
 				printf("BAD COST: epoch=%d j=%d c=%f\n", epoch, j, c);
-				/* 可 break/return，避免继续用坏权重 */
 				break;
 			}
 
@@ -409,9 +405,7 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,
 
 			if (epoch == 0 && j == 0) {
 				printf("DBG: c=%lf n_err=%d n_total=%d y0=(%.1f,%.1f) ylast=(%.1f,%.1f)\n",
-					c, n_err, n_total,
-					y[0][0], y[0][1],
-					y[d->ulen - 1][0], y[d->ulen - 1][1]);
+					c, n_err, n_total,y[0][0], y[0][1],y[d->ulen - 1][0], y[d->ulen - 1][1]);
 			}
 		}
 
@@ -472,7 +466,6 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	int N = ML_TASK_LIMIT;
 #endif
 
-	/* [MOD] 原 step 用 sizeof(int)，与采集端 sizeof(float) 不一致；改用统一宏 */
 	int step = TASK_STEP_BYTES;
 
 	__enterSpinlock(&g_dl_lock);
@@ -488,8 +481,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		__kFree((unsigned long)g_dl_data);
 		g_dl_data = 0;
 	}
-	/* [MOD] 原条件 "g_dl_data == 0 && g_dl_data_cnt == 0" 在 free 后恒真，
-	* 且 g_dl_data_cnt 清零放在 if 外更清晰；这里统一在锁内完成分配与清零 */
+
 	g_dl_data_cnt = 0;
 	g_dl_data = (TaskPredictParam*)__kMalloc((TASK_DISPATCH_SAMPLE + SLIDE_SIZE) * step);
 
@@ -505,8 +497,8 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		__sleep_delay(0);
 	}
 
-	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 10, max_epoch = 15, norm = 1, n_threads = 1;
-	float lr = 0.0001f, dropout = 0.1f;
+	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 16, max_epoch = 15, norm = 1, n_threads = 1;
+	float lr = 0.001f, dropout = 0.1f;
 
 	char* fn_in = 0, *fn_out = 0;
 
@@ -521,30 +513,39 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	d->n_in = inSize;
 	d->n = n_samples;
 	d->ulen = SLIDE_SIZE;
-	d->x = (float*)malloc(sizeof(float) * n_samples * SLIDE_SIZE * N * inSize);
-	d->y = (float*)malloc(sizeof(float) * n_samples * N * 2);
+	d->x = (float*)malloc(sizeof(float) * n_samples * SLIDE_SIZE * N * inSize);	//why multiple N?
+	d->y = (float*)malloc(sizeof(float) * n_samples * N * 2);	//why multiple 2?
 
-	for (i = 0; i < n_samples; ++i) {
+	for (i = 0; i < n_samples; ++i) {			//data map into step
 		for (int k = 0; k < SLIDE_SIZE; ++k) {
 			char* base = (char*)g_dl_data + (i + k) * step;
 			for (int b = 0; b < N; ++b) {
 				memcpy(&d->x[((i * SLIDE_SIZE + k) * N + b) * inSize],
-					base + b * sizeof(TaskSwitchSample),
-					inSize * sizeof(float));
+					base + b * sizeof(TaskSwitchSample),inSize * sizeof(float));
 			}
 		}
 
-		/* [MOD] 标签偏移原用 N * sizeof(TaskSwitchSample)，
-		* 与 step 里 result 的偏移一致；保持即可，但建议用宏描述 */
+		//why use SLIDE_SIZE for the first y but not 0?
 		char* label_base = (char*)g_dl_data + (i + SLIDE_SIZE) * step+ N * sizeof(TaskSwitchSample);
-		int* results = (int*)label_base;
-		int local_result = (int)results[0];
-		/* KANN_C_CEM 是 softmax + 交叉熵，要求 2 类 one-hot。
-		* 这里 [0,1] 表示被调度（b == local_result），与 rnn_train 里 label 构造一致 */
+		int local_result = *(int*)label_base;
+#ifdef RNN_NO_PADDING
+		int realN = N;
+#else
+		int realN = *(int*)(label_base + sizeof(int));
+		if (realN <= 0 || realN > N) realN = N;
+#endif
+		if (local_result < 0 || local_result >= realN) local_result = -1;
+
 		for (int b = 0; b < N; ++b) {
 			int idx = (i * N + b) * 2;
-			d->y[idx] = (b == local_result) ? 0.0f : 1.0f;
-			d->y[idx + 1] = (b == local_result) ? 1.0f : 0.0f;
+			if (b < realN && b == local_result) {
+				d->y[idx] = 0.0f;
+				d->y[idx + 1] = 1.0f;
+			}
+			else {
+				d->y[idx] = 1.0f;
+				d->y[idx + 1] = 0.0f;
+			}
 		}
 	}
 

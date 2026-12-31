@@ -7,7 +7,7 @@
 
 #define		ML_TASK_LIMIT				32
 
-#define		TASK_DISPATCH_ERROR_RATE	(15.0)
+#define		TASK_DISPATCH_ERROR_RATE	(10.0)
 
 #define		SLIDE_SIZE					4
 
@@ -54,6 +54,7 @@ typedef struct {
 	int n;
 	float* x;      // 输入：n_samples × T × N × 11 个 float
 	float* y;      // 标签：n_samples × N 个 float
+	int realN;
 } bit_data_t;
 
 
