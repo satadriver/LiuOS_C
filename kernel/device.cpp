@@ -596,30 +596,33 @@ void init8254() {
 //d3 d2 d1 d0: any value
 
 int Read8254Counter(int num) {
-
+	//__asm{cli}
 	__enterSpinlock(&g_8254_lock);
 
-	int cmd = 0xc0 | (2<<num) | 0x10;
-	cmd = 0x00 |(num<<6);
+	//int cmd = 0xc0 | (2<<num) | 0x10;
+	int cmd = 0x00 |(num<<6);
 	outportb(TIMER_COMMAND_REG, cmd);
 
 	unsigned int low = inportb(0x40 + num);
 	unsigned int high = inportb(0x40 + num);
 
 	__leaveSpinlock(&g_8254_lock);
-
+	//__asm{sti}
 	return low + (high << 8);
 }
 
 unsigned long GetApicTimerFreq(unsigned long long* tick) {
 	
-	//__asm{cli}
+	__asm{cli}
 	*(DWORD*)(LOCAL_APIC_BASE + 0x380) = (DWORD)0;
 
 	*(DWORD*)(LOCAL_APIC_BASE + 0x380) = (DWORD)0xffffffff;
 
 	int v0 = Read8254Counter(0);
 	int v1 = v0;
+
+#define TIMER8254_COUNT_METHOD1
+#ifdef TIMER8254_COUNT_METHOD1
 	while(v1 == v0){
 		v0 = Read8254Counter(0);
 		__delay();
@@ -632,17 +635,35 @@ unsigned long GetApicTimerFreq(unsigned long long* tick) {
 		v0 = Read8254Counter(0);
 		__delay();
 	}
+#else
+	unsigned long long tick1 = __krdtsc();
+	unsigned long cnt1 = *(DWORD*)(LOCAL_APIC_BASE + 0x390);
+
+	unsigned long freq = OSCILLATE_FREQUENCY;
+	unsigned long slice = TASK_TIME_SLICE;
+	unsigned circle = 1000 / slice;
+	unsigned long v = freq / circle;
+
+	unsigned int elapsed=0;
+	while (1) {
+		v0 = Read8254Counter(0);
+		__delay();
+		if (v0 <= v1) elapsed = v1 - v0;
+		else          elapsed = v1 + (v - v0);
+		if (elapsed >= v - 1) break;
+	}
+#endif
 	unsigned long long tick2 = __krdtsc();
 	unsigned long cnt2 = *(DWORD*)(LOCAL_APIC_BASE + 0x390);
 
 	tick[0] = tick2 - tick1;
 
-	long delta  = cnt1 - cnt2;
+	unsigned long  delta  = cnt1 - cnt2;
 	if(delta < 0) {
 		delta = -delta;
 	}
 
-	//__asm {sti}
+	__asm {sti}
 
 	char szout[256];
 	//__printf(szout, "%s %d tick:%I64x,apic tick:%I64x\r\n", __FUNCTION__, __LINE__, tick[0], delta);
@@ -668,7 +689,6 @@ int delay() {
 extern "C"  __declspec(dllexport)  void __delay() {
 	for (int i = 0; i < 0x100; i++) {
 		__asm {
-			nop
 			pause
 			nop
 		}

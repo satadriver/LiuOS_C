@@ -1,7 +1,12 @@
 #pragma once
+#ifndef DEEEPLEARNING_H_H_H
+#define DEEEPLEARNING_H_H_H
 
 #include "def.h"
 #include "kann-master/kann.h"
+
+#define		MODEL_TYPE_RNN				
+//#define		MODEL_TYPE_MLP
 
 #define		TASK_DISPATCH_SAMPLE		(0x400)
 
@@ -54,9 +59,8 @@ typedef struct {
 	int n;
 	float* x;      // 输入：n_samples × T × N × 11 个 float
 	float* y;      // 标签：n_samples × N 个 float
-	int realN;
+	int *realN;
 } bit_data_t;
-
 
 
 /* ---------- 预测窗口 ---------- */
@@ -79,21 +83,21 @@ extern "C" __declspec(dllexport) int g_rnn_sample_cpu;
 
 extern "C" __declspec(dllexport) int g_rnn_task_count;
 
-extern "C" __declspec(dllexport)int g_tasks_cpu_array[256];
 extern "C" __declspec(dllexport) int g_dl_task_total;
+
 extern "C" __declspec(dllexport) int g_td_mix_enable;
 
 extern "C" __declspec(dllexport) int g_dl_lock;
 
 extern "C" __declspec(dllexport) TaskPredictParam * g_dl_data;
 
-extern "C" __declspec(dllexport) int g_dl_train_complete;
-
 extern "C" __declspec(dllexport) int g_dl_data_cnt;
 
 extern "C" __declspec(dllexport) double g_dl_rate;
 
-extern "C" __declspec(dllexport) kann_t* g_dl_ann ;
+extern "C" __declspec(dllexport) int g_dl_train_complete;
+
+extern "C" __declspec(dllexport) kann_t* g_dl_ann;
 
 extern "C" __declspec(dllexport) int CollectDlSample(TaskPredictParam*,int);
 
@@ -108,7 +112,6 @@ extern "C" __declspec(dllimport) int g_rnn_sample_cpu;
 
 extern "C" __declspec(dllimport) int g_rnn_task_count;
 
-extern "C" __declspec(dllimport) int g_tasks_cpu_array[256];
 extern "C" __declspec(dllimport) int g_dl_task_total;
 extern "C" __declspec(dllimport) int g_td_mix_enable;
 
@@ -116,13 +119,13 @@ extern "C" __declspec(dllimport) int g_dl_lock;
 
 extern "C" __declspec(dllimport) TaskPredictParam * g_dl_data;
 
-extern "C" __declspec(dllimport) int g_dl_train_complete;
-
 extern "C" __declspec(dllimport) int g_dl_data_cnt;
 
 extern "C" __declspec(dllimport) double g_dl_rate;
 
 extern "C" __declspec(dllimport) kann_t * g_dl_ann;
+
+extern "C" __declspec(dllimport) int g_dl_train_complete;
 
 extern "C" __declspec(dllimport) int CollectDlSample(TaskPredictParam*,int);
 
@@ -131,4 +134,6 @@ extern "C" __declspec(dllimport) int TaskSchedulePredictMLP(TaskPredictParam* tp
 extern "C" __declspec(dllimport) int TaskSchedulePredictRNN(TaskPredictParam* tp);
 
 extern "C" __declspec(dllimport) int TaskSchedulePredictRNNInit(void);
+#endif
+
 #endif

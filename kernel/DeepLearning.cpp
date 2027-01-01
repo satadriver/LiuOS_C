@@ -238,8 +238,9 @@ int TaskSchedulePredictRNNInit(void)
 		(on && on->n_d > 2) ? on->d[2] : -1);
 
 	/* 预分配输入缓冲：每步 N * inSize 个 float */
-	const int inSize = (int)(sizeof(TaskSwitchSample) / sizeof(float));
+	
 	if (g_infer_xbuf_n != N) {
+		const int inSize = (int)(sizeof(TaskSwitchSample) / sizeof(float));
 		for (int k = 0; k < SLIDE_SIZE; ++k) {
 			if (g_infer_xbuf[k]) { free(g_infer_xbuf[k]); g_infer_xbuf[k] = 0; }
 			g_infer_xbuf[k] = (float*)calloc((size_t)N * inSize, sizeof(float));

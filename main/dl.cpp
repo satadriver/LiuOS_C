@@ -498,7 +498,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	}
 
 	int i, n_h_layers = 1, n_h_neurons = 64, mini_size = 16, max_epoch = 15, norm = 1, n_threads = 1;
-	float lr = 0.001f, dropout = 0.1f;
+	float lr = 0.001f, dropout = 0.3f;
 
 	char* fn_in = 0, *fn_out = 0;
 
@@ -569,7 +569,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	unsigned long long traincost = tick2 - tick1;
 
 	g_dl_rate = rate;
-	//kann_delete(ann); // TODO: also to free x, y and x1
+
 	if (rate < TASK_DISPATCH_ERROR_RATE) {
 		g_dl_train_complete = 1;
 		
@@ -583,10 +583,6 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 	}
 	return 0;
 }
-
-
-
-
 
 
 
@@ -636,7 +632,7 @@ DEFINE_TEST_THREAD(15)
         while( (g_dl_train_complete == 0 )||g_dl_proc_test_tag  )\
 		{\
 			char data[1024]; \
-			__memset(data,0,1024); \
+			__memset(data,0,sizeof(data)); \
 			__sleep(0);\
 		 } \
     }
