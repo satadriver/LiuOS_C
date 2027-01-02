@@ -8,9 +8,9 @@
 #define		MODEL_TYPE_RNN				
 //#define		MODEL_TYPE_MLP
 
-#define		TASK_DISPATCH_SAMPLE		(0x400)
+#define		TASK_DISPATCH_SAMPLE		(0x1000)
 
-#define		ML_TASK_LIMIT				32
+#define		ML_TASK_LIMIT				64
 
 #define		TASK_DISPATCH_ERROR_RATE	(10.0)
 

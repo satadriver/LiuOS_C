@@ -353,7 +353,7 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 		return 0.0;
 	}
 
-	for (int idx = 0; idx < d->n * SLIDE_SIZE * N * d->n_in; ++idx) {
+	for (int idx = 0; idx < d->n * d->ulen * N * d->n_in; ++idx) {
 		float v = d->x[idx];
 		if (!(v == v) || v > 1e6f || v < -1e6f) {
 			printf("BAD X at %d: %f\n", idx, v);
@@ -379,10 +379,17 @@ double rnn_train(kann_t* ann, bit_data_t* d, float lr, int mini_size,int max_epo
 
 					for (k = 0; k < d->ulen; ++k) {
 						for (i = 0; i < d->n_in; ++i) {
-							x[k][(b * N + n) * d->n_in + i] = d->x[((s * SLIDE_SIZE + k) * N + n) * d->n_in + i];
+							x[k][(b * N + n) * d->n_in + i] =d->x[((s *  d->ulen + k) * N + n) * d->n_in + i];
 						}
-						y[k][base_y + label] = 1.0f;
-						y[k][base_y + (1 - label)] = 0.0f;
+
+						if (label == 1) {
+							y[k][base_y + 1] = 1.0f;
+							y[k][base_y + 0] = 0.0f;
+						}
+						else {
+							y[k][base_y + 1] = 0.1f;
+							y[k][base_y + 0] = 0.9f;
+						}
 					}
 				}
 			}
@@ -520,13 +527,13 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 		for (int k = 0; k < SLIDE_SIZE; ++k) {
 			char* base = (char*)g_dl_data + (i + k) * step;
 			for (int b = 0; b < N; ++b) {
-				memcpy(&d->x[((i * SLIDE_SIZE + k) * N + b) * inSize],
+				memcpy(&d->x[((i * d->ulen + k) * N + b) * inSize],
 					base + b * sizeof(TaskSwitchSample),inSize * sizeof(float));
 			}
 		}
 
 		//why use SLIDE_SIZE for the first y but not 0?
-		char* label_base = (char*)g_dl_data + (i + SLIDE_SIZE) * step+ N * sizeof(TaskSwitchSample);
+		char* label_base = (char*)g_dl_data + (i + d->ulen) * step+ N * sizeof(TaskSwitchSample);
 		int local_result = *(int*)label_base;
 #ifdef RNN_NO_PADDING
 		int realN = N;
@@ -543,7 +550,7 @@ extern "C" __declspec(dllexport) int DlRNNTraining(unsigned int retaddr, int tid
 				d->y[idx + 1] = 1.0f;
 			}
 			else {
-				d->y[idx] = 1.0f;
+				d->y[idx] = 1.0f;      /* 改回硬 one-hot，加权只在 rnn_train 填 y 处体现 */
 				d->y[idx + 1] = 0.0f;
 			}
 		}
